@@ -1,0 +1,1 @@
+{"steps":[{"do":"intent"},{"do":"api","method":"GET","path":"/channels/{#chat.en}/messages?limit=20"},{"do":"api","method":"GET","path":"/channels/{#chat.ru}/messages?limit=20"},{"do":"api","method":"GET","path":"/channels/{#nick}/messages?limit=20"},{"do":"feedback","days":14}]}
