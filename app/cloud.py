@@ -8,6 +8,7 @@ import datetime as dt
 import json
 import os
 import re
+import subprocess
 import sys
 
 import discord_api as da
@@ -18,14 +19,23 @@ from commands import Commands
 from content import ROOT, Settings, TextError
 
 TASKS = os.path.join(ROOT, "tasks")
+CERT = os.path.join(ROOT, "app", "report-cert.pem")
 
 
 def report(name: str, data: dict):
+    """Репозиторий открытый, поэтому status пишется как есть, а подробный отчёт о задаче шифруется."""
     folder = os.path.join(store.DIR, "reports")
     os.makedirs(folder, exist_ok=True)
     data = dict(data, at=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"))
-    with open(os.path.join(folder, name + ".json"), "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=1)
+    text = json.dumps(data, ensure_ascii=False, indent=1)
+    if name == "status":
+        with open(os.path.join(folder, "status.json"), "w", encoding="utf-8") as f:
+            f.write(text)
+    else:
+        r = subprocess.run(["openssl", "cms", "-encrypt", "-binary", "-aes256", "-outform", "PEM", CERT],
+                           input=text.encode(), capture_output=True)
+        with open(os.path.join(folder, name + ".pem"), "wb") as f:
+            f.write(r.stdout if r.returncode == 0 else b"report was not encrypted and not saved\n")
     print(f"{name}: {data.get('status', data.get('error', 'ok'))}")
 
 
@@ -142,7 +152,7 @@ def main() -> int:
     app = api.get("/oauth2/applications/@me")["id"]
     known = store.read("current").get("guild")
     gid = known if any(g["id"] == known for g in guilds) else guilds[0]["id"] if len(guilds) == 1 else None
-    base = {"bot": me["username"], "app": app, "servers": [g["name"] for g in guilds]}
+    base = {"bot": me["username"], "app": app, "servers": len(guilds)}
     if not gid:
         report("status", dict(base, status="бот ещё не на сервере" if not guilds else "бот на нескольких серверах"))
         return 0
