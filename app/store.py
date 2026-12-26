@@ -3,9 +3,50 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import time
 
 DIR = os.environ.get("BOT_STATE_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "state")
+
+
+# В облаке память лежит в открытом репозитории: ники и призы хранятся зашифрованными, ключом служит токен бота.
+PRIVATE = ("nicks", "owed", "clip_holder")
+_sealed = {}
+
+
+def _crypt(text: str, *how) -> str:
+    r = subprocess.run(["openssl", "enc", *how, "-aes-256-cbc", "-pbkdf2", "-a", "-A", "-pass", "env:DISCORD_TOKEN"],
+                       input=text.encode(), capture_output=True, timeout=30)
+    if r.returncode:
+        raise RuntimeError("openssl enc")
+    return r.stdout.decode()
+
+
+def _cloud() -> bool:
+    return bool(os.environ.get("BOT_STATE_DIR") and os.environ.get("DISCORD_TOKEN"))
+
+
+def _open(data: dict) -> dict:
+    box = data.pop("private", None)
+    if box and _cloud():
+        try:
+            text = _crypt(box, "-d")
+            data.update(json.loads(text))
+            _sealed[text] = box
+        except (RuntimeError, ValueError):
+            pass   # токен сменили: ники игроки напишут заново
+    return data
+
+
+def _seal(data: dict) -> dict:
+    mine = {k: data[k] for k in PRIVATE if data.get(k)}
+    if not mine or not _cloud():
+        return data
+    text = json.dumps(mine, ensure_ascii=False, sort_keys=True)
+    if text not in _sealed:
+        _sealed.clear()
+        _sealed[text] = _crypt(text, "-e")
+    return dict({k: v for k, v in data.items() if k not in PRIVATE}, private=_sealed[text])
 
 
 def _path(name):
@@ -15,7 +56,7 @@ def _path(name):
 def read(name: str) -> dict:
     try:
         with open(_path(name), encoding="utf-8") as f:
-            return json.load(f)
+            return _open(json.load(f))
     except FileNotFoundError:
         return {}
     except ValueError:
@@ -25,6 +66,7 @@ def read(name: str) -> dict:
 
 
 def write(name: str, data: dict):
+    data = _seal(data)
     os.makedirs(DIR, exist_ok=True)
     tmp = _path(name) + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:

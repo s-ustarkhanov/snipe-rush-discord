@@ -2,34 +2,12 @@ color: 5B8CFF
 image: welcome.jpg
 buttons: play
 === RU: 👋 Добро пожаловать в {game}!
-Это сервер игры **{game}** в Roblox: здесь собирают команду, сообщают о багах и решают, что добавить дальше.
-**Куда писать**
-{#news} новости и опросы
-{#updates} что изменилось в игре
-{#about} как играть, режимы и частые вопросы
-{#chat} общение
-{#contests} конкурсы и призы
-{#lfg} найти, с кем играть
-{#clips} скриншоты и клипы
-{#art} рисунки и мемы
-{#bugs} что сломалось
-{#ideas} что добавить
-{#help} жалоба, читер, вопрос про бан или покупку
+Снайперский шутер в Roblox, где один выстрел решает всё.
 
-Какие уведомления получать, выбирай в разделе **Каналы и роли** вверху списка каналов.
+**Выбери язык и уведомления:** <id:customize>
+После этого появится папка 🇷🇺 РУССКИЙ со своим чатом, новостями и конкурсами. Можно выбрать оба языка.
 === EN: 👋 Welcome to {game}!
-This is the server of **{game}**, a Roblox game. Find teammates, report bugs and help decide what comes next.
-**Where to go**
-{#news} news and polls
-{#updates} what changed in the game
-{#about} how to play, modes and FAQ
-{#chat-en} chat in English
-{#contests} contests and prizes
-{#lfg} find people to play with
-{#clips} screenshots and clips
-{#art} drawings and memes
-{#bugs} what broke
-{#ideas} what to add
-{#help} private reports: cheaters, bans, purchases
+A Roblox sniper shooter where one shot decides everything.
 
-Pick your pings in **Channels & Roles** at the top of the channel list.
+**Pick your language and pings:** <id:customize>
+You'll get the 🇬🇧 ENGLISH folder with its own chat, news and contests. You can pick both languages.

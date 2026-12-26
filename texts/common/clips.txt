@@ -1,8 +1,10 @@
 color: B07CFF
 image: clips.jpg
 === RU: 📸 Скриншоты и клипы
+Лучший клип недели получает роль 🎬 Clip of the Week и приз от разработчика. Голос: любая реакция.
 Кидай сюда смешные моменты, победы в последнюю секунду и странные падения.
 Если на картинке виден чужой ник или чат, лучше его закрасить.
 === EN: 📸 Screenshots and clips
+The best clip of the week gets the 🎬 role and a prize from the developer. Any reaction is a vote.
 Share funny moments, last-second wins and weird falls.
 If someone else's name or chat is visible, please blur it.

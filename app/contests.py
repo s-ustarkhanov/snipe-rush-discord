@@ -8,6 +8,7 @@ import urllib.parse
 
 from content import Doc, TextError
 from discord_api import ApiError
+from nicks import owe
 from posts import Posts, created, utcnow
 
 VOTE, JOIN = "👍", "🎉"
@@ -38,20 +39,24 @@ def start(p: Posts, doc: Doc, end: dt.datetime, extra: dict, now=None) -> str:
     if running(p):
         raise TextError("Один конкурс уже идёт. Сначала подведи его итоги.")
     kind = doc.meta.get("kind", "vote")
-    cid = p.state["channels"].get("contests")
-    if not cid or kind == "vote" and not p.state["channels"].get("entries"):
-        raise TextError("Каналы конкурсов не найдены. Запусти 1_setup.bat.")
-    msg = p.texts.message(doc, p.state, now, extra)
-    m = p.b.send(cid, msg, salt=now.isoformat())
+    chans = p.state["channels"]
+    if any(not chans.get(f"{k}.{x}") for k in ("contests", "entries") for x in p.texts.st.langs):
+        raise TextError("Каналы конкурсов не найдены. Сначала нужна настройка сервера.")
+    posts = []
+    for lang in p.langs(doc):
+        cid = chans[f"contests.{lang}"]
+        m = p.b.send(cid, p.texts.message(doc, p.state, now, extra, lang), salt=now.isoformat())
+        posts.append({"lang": lang, "channel": cid, "post": m["id"]})
     p.state.setdefault("contests", []).append({
-        "post": m["id"], "channel": cid, "name": p.texts.fill(doc.sections["RU"][0], p.state, plain=True, extra=extra),
-        "name_en": p.texts.fill(doc.sections.get("EN", doc.sections["RU"])[0], p.state, plain=True, extra=extra),
+        "posts": posts, "name": p.texts.fill(doc.sections["RU"][0], p.state, plain=True, extra=extra),
+        "name_en": p.texts.fill(doc.sections.get("EN", doc.sections["RU"])[0], p.state, plain=True, extra=extra, lang="en"),
         "kind": kind, "start": now.isoformat(), "end": end.isoformat(), "prize": extra["prize"],
         "prize_en": extra["prize_en"]})
     p.b.save()
     if kind == "giveaway":
-        p.api.put(f"/channels/{cid}/messages/{m['id']}/reactions/{urllib.parse.quote(JOIN)}/@me")
-    return f"https://discord.com/channels/{p.b.gid}/{cid}/{m['id']}"
+        for x in posts:
+            p.api.put(f"/channels/{x['channel']}/messages/{x['post']}/reactions/{urllib.parse.quote(JOIN)}/@me")
+    return " ".join(p.url(x["channel"], {"id": x["post"]}) for x in posts)
 
 
 def _reactors(p: Posts, cid: str, mid: str, emoji: str) -> list:
@@ -66,15 +71,16 @@ def _reactors(p: Posts, cid: str, mid: str, emoji: str) -> list:
 
 def _entries(p: Posts, c: dict) -> list:
     """Темы форума «работы», созданные пока шёл конкурс, вместе с уснувшими."""
-    forum = p.state["channels"]["entries"]
-    threads = [t for t in p.api.get(f"/guilds/{p.b.gid}/threads/active")["threads"] if t.get("parent_id") == forum]
-    before = ""
-    while True:
-        r = p.api.get(f"/channels/{forum}/threads/archived/public?limit=100{before}")
-        threads += r["threads"]
-        if not r.get("has_more") or not r["threads"]:
-            break
-        before = "&before=" + urllib.parse.quote(r["threads"][-1]["thread_metadata"]["archive_timestamp"])
+    forums = [p.state["channels"][f"entries.{x}"] for x in p.texts.st.langs]
+    threads = [t for t in p.api.get(f"/guilds/{p.b.gid}/threads/active")["threads"] if t.get("parent_id") in forums]
+    for forum in forums:
+        before = ""
+        while True:
+            r = p.api.get(f"/channels/{forum}/threads/archived/public?limit=100{before}")
+            threads += r["threads"]
+            if not r.get("has_more") or not r["threads"]:
+                break
+            before = "&before=" + urllib.parse.quote(r["threads"][-1]["thread_metadata"]["archive_timestamp"])
     a, z = (dt.datetime.fromisoformat(c[k]) for k in ("start", "end"))
     return list({t["id"]: t for t in threads if a <= created(t["id"]) <= z}.values())
 
@@ -82,7 +88,7 @@ def _entries(p: Posts, c: dict) -> list:
 def tally(p: Posts, c: dict) -> list:
     """[{user, name, votes, thread}] по убыванию; для розыгрыша: все участники без порядка."""
     if c["kind"] == "giveaway":
-        users = _reactors(p, c["channel"], c["post"], JOIN)
+        users = {u["id"]: u for x in c["posts"] for u in _reactors(p, x["channel"], x["post"], JOIN)}.values()
         return [{"user": u["id"], "name": u.get("global_name") or u.get("username", "?"), "votes": 0, "thread": None}
                 for u in users if u["id"] != p.b.guild["owner_id"]]
     best = {}
@@ -132,15 +138,18 @@ def finish(p: Posts, c: dict, winners: list) -> tuple:
 
     plain = "\n".join(w["name"] for w in winners)
     doc = Doc(p.texts._common("contest-results"))
-    msg = p.texts.message(doc, p.state, None, {
-        "contest": c["name"], "contest_en": c["name_en"], "winners": (lines(VOTE), plain),
-        "prize": c["prize"], "prize_en": c["prize_en"]})
-    ids = [w["user"] for w in winners][:20]
-    msg["content"] = (msg.get("content", "") + " " + " ".join(f"<@{i}>" for i in ids)).strip()
-    msg["allowed_mentions"] = dict(roles=msg["allowed_mentions"].get("roles", []), users=ids)
-    m = p.b.send(c["channel"], msg, salt=c["post"])
+    ids, urls = [w["user"] for w in winners][:20], []
+    for x in c["posts"]:
+        msg = p.texts.message(doc, p.state, None, {
+            "contest": c["name"], "contest_en": c["name_en"], "winners": (lines(VOTE), plain),
+            "prize": c["prize"], "prize_en": c["prize_en"]}, x["lang"])
+        msg["content"] = (msg.get("content", "") + " " + " ".join(f"<@{i}>" for i in ids)).strip()
+        msg["allowed_mentions"] = dict(roles=msg["allowed_mentions"].get("roles", []), users=ids)
+        urls.append(p.url(x["channel"], p.b.send(x["channel"], msg, salt=x["post"])))
     c["done"] = True
     p.b.save()
+    for i, w in enumerate(winners, 1):
+        owe(p, w["user"], c["prize"], f"{c['name']}, место {i}" if c["kind"] == "vote" else c["name"])
     role, given = p.state["roles"].get("winner"), False
     if role and winners:
         try:
@@ -148,4 +157,4 @@ def finish(p: Posts, c: dict, winners: list) -> tuple:
             given = True
         except ApiError:
             pass   # после снятия «Администратора» бот роли не выдаёт, это скажет меню
-    return f"https://discord.com/channels/{p.b.gid}/{c['channel']}/{m['id']}", given
+    return " ".join(urls), given

@@ -10,7 +10,8 @@ import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEXTS = os.path.join(ROOT, "texts")
-FOOTER = "Автоматическое сообщение бота · Automated message"
+FOOTER = {"ru": "Автоматическое сообщение бота", "en": "Automated message",
+          None: "Автоматическое сообщение бота · Automated message"}
 
 
 class TextError(Exception):
@@ -36,6 +37,7 @@ class Settings:
         self.link = s.get("game_link", "").strip()
         self.texts = s.get("texts", "").strip()
         self.english = _yes(s.get("english", "yes"))
+        self.langs = ("ru", "en") if self.english else ("ru",)
         self.voice = _yes(s.get("voice", "no"))
         self.block_swearing = _yes(s.get("block_swearing", "yes"))
         try:
@@ -108,26 +110,27 @@ class Texts:
             if os.path.exists(path):
                 for line in _read(path).splitlines():
                     k, sep, v = line.partition(":")
-                    if sep:
-                        out[k.strip()] = v.strip().replace("⏎", "\n")
+                    if not sep:
+                        continue
+                    # «русский ‖ английский»; одно короткое «русский · английский» тоже понимаем
+                    mark = "‖" if "‖" in v else " · " if v.count(" · ") == 1 else None
+                    ru, en = v.split(mark) if mark else (v, v)
+                    out[k.strip()] = ru.strip().replace("⏎", "\n")
+                    for lang, x in (("ru", ru), ("en", en)):
+                        out[f"{k.strip()}.{lang}"] = x.strip().replace("⏎", "\n")
         return out
 
     def info(self) -> list:
-        """[(ключ сообщения, канал, Doc, закрепить)] в том порядке, в каком они публикуются."""
-        out = [("welcome", "start", Doc(self._common("welcome")), False),
-               ("rules", "start", Doc(self._common("rules")), False)]
-        if self.st.links:
-            out.append(("links", "links", Doc(self._common("links")), False))
-        for f in sorted(os.listdir(self.st.dir)):
-            if re.match(r"about-.*\.txt$", f):
-                out.append((f[:-4], "about", Doc(os.path.join(self.st.dir, f)), False))
-        out += [("lfg", "lfg", Doc(self._common("lfg")), True),
-                ("clips", "clips", Doc(self._common("clips")), True),
-                ("art", "art", Doc(self._common("art")), True),
-                ("contests", "contests", Doc(self._common("contests")), True),
-                ("help", "help", Doc(self._common("help")), False),
-                ("staff", "staff", Doc(self._common("staff")), True)]
-        return out
+        """[(ключ сообщения, канал, Doc, закрепить, язык)] в том порядке, в каком они публикуются."""
+        out = [("welcome", "start", Doc(self._common("welcome")), False, None),
+               ("rules", "start", Doc(self._common("rules")), False, None)]
+        about = [f[:-4] for f in sorted(os.listdir(self.st.dir)) if re.match(r"about-.*\.txt$", f)]
+        for lang in self.st.langs:
+            rows = [("links", "links", False)] if self.st.links else []
+            rows += [("guide", "about", False)] + [(n, "about", False) for n in about]
+            rows += [(n, n, True) for n in ("lfg", "clips", "art", "contests", "nick")] + [("help", "help", False)]
+            out += [(f"{n}.{lang}", f"{chan}.{lang}", Doc(self._common(n)), pin, lang) for n, chan, pin in rows]
+        return out + [("staff", "staff", Doc(self._common("staff")), True, None)]
 
     def posts(self) -> list:
         d = os.path.join(self.st.dir, "posts")
@@ -147,7 +150,7 @@ class Texts:
 
     # ------------------------------------------------ сборка сообщения Discord
 
-    def fill(self, s: str, state: dict, now: dt.datetime | None = None, plain=False, extra=None) -> str:
+    def fill(self, s: str, state: dict, now: dt.datetime | None = None, plain=False, extra=None, lang="ru") -> str:
         """Подставляет название, ссылку, каналы, роли и время. plain: для показа в окне."""
         for k, v in (extra or {}).items():
             s = s.replace("{" + k + "}", v[1] if plain and isinstance(v, tuple) else v[0] if isinstance(v, tuple) else v)
@@ -156,10 +159,9 @@ class Texts:
         s = s.replace("{game}", self.st.game).replace("{link}", link)
 
         def chan(m):
-            key = m[1]
-            if key == "chat-en" and not self.st.english:
-                key = "chat"
-            cid = state.get("channels", {}).get(key)
+            key = "chat" if m[1] == "chat-en" else m[1]
+            chans = state.get("channels", {})
+            cid = chans.get(f"{key}.{lang}") or chans.get(key)
             if plain or not cid:
                 return "#" + key
             return f"<#{cid}>"
@@ -189,17 +191,26 @@ class Texts:
         # Меньше трёх часов до начала: люди не успеют увидеть, берём следующую субботу.
         return t + dt.timedelta(days=7) if t - now < dt.timedelta(hours=3) else t
 
-    def message(self, doc: Doc, state: dict, now=None, extra=None) -> dict:
+    def message(self, doc: Doc, state: dict, now=None, extra=None, lang=None) -> dict:
+        """lang: только этот язык, для каналов языковых папок. Без него в одном сообщении оба, для start."""
         msg = {"allowed_mentions": {"parse": []}}
         ping = doc.meta.get("ping", "no").lower()
-        if ping not in ("no", "news", "play", "events"):
-            raise TextError(f"В файле {doc.name}.txt строка ping: может быть no, news, play или events")
+        if ping not in ("no", "news", "play", "events", "all"):
+            raise TextError(f"В файле {doc.name}.txt строка ping: может быть no, news, play, events или all")
         rid = state.get("roles", {}).get(ping)
         if rid:
             msg["content"] = f"<@&{rid}>"
             msg["allowed_mentions"] = {"roles": [rid]}
+        elif ping == "all":
+            msg["content"] = "@everyone"
+            msg["allowed_mentions"] = {"parse": ["everyone"]}
+        part = {"ru": 0, "en": -1}.get(lang)
         if "POLL" in doc.sections:
             title, body = doc.sections["POLL"]
+            if lang:   # в файле «русский · английский», в канал идёт только свой язык
+                title = title.split(" · ")[part]
+                body = "\n".join(re.match(r"\S+ ", x)[0] + x.partition(" ")[2].split(" · ")[part] if " · " in x else x
+                                 for x in body.splitlines())
             lines = [x.strip() for x in body.splitlines() if x.strip()]
             hours = 168
             if lines and lines[0].startswith("hours:"):
@@ -219,6 +230,8 @@ class Texts:
         embeds = []
         if doc.meta.get("image"):
             path = os.path.join(TEXTS, "images", doc.meta["image"])
+            if lang == "en" and os.path.exists(os.path.join(TEXTS, "images", "en", doc.meta["image"])):
+                path = os.path.join(TEXTS, "images", "en", doc.meta["image"])
             if not re.match(r"^[\w-]+\.(jpg|jpeg|png)$", doc.meta["image"], re.A) or not os.path.exists(path):
                 raise TextError(f"Для {doc.name}.txt нет картинки texts/images/{doc.meta['image']}. "
                                 "Имя файла латиницей, формат jpg или png.")
@@ -227,21 +240,25 @@ class Texts:
             embeds.append({"image": {"url": "attachment://" + doc.meta["image"]}, "color": color})
             msg["_files"] = [path]
             msg["attachments"] = [{"id": "0", "filename": doc.meta["image"]}]
-        for lang in ("RU", "EN"):
-            if lang not in doc.sections or (lang == "EN" and not self.st.english):
+        for sec in ("RU", "EN"):
+            low = sec.lower()
+            if sec not in doc.sections or low not in self.st.langs or lang not in (None, low):
                 continue
-            title, body = doc.sections[lang]
-            e = {"title": self.fill(title, state, now, True, extra),
-                 "description": self.fill(body, state, now, extra=extra).strip(), "color": color}
+            title, body = doc.sections[sec]
+            e = {"title": self.fill(title, state, now, True, extra, low),
+                 "description": self.fill(body, state, now, extra=extra, lang=low).strip(), "color": color}
             if len(e["title"]) > 256 or len(e["description"]) > 4096:
-                raise TextError(f"Файл {doc.name}.txt слишком длинный: раздел {lang} больше 4096 знаков")
+                raise TextError(f"Файл {doc.name}.txt слишком длинный: раздел {sec} больше 4096 знаков")
             embeds.append(e)
-        embeds[-1]["footer"] = {"text": FOOTER}
-        if sum(len(e.get("title", "")) + len(e.get("description", "")) for e in embeds) + len(FOOTER) > 6000:
+        embeds[-1]["footer"] = {"text": FOOTER[lang]}
+        if sum(len(e.get("title", "")) + len(e.get("description", "")) for e in embeds) + 60 > 6000:
             raise TextError(f"Файл {doc.name}.txt слишком длинный: вместе с английским больше 6000 знаков")
         msg["embeds"] = embeds
         buttons = {"play": self.st.links[:1] if self.st.link else [], "all": self.st.links}.get(doc.meta.get("buttons", ""), [])
         # Кнопки-ссылки открывает сам Discord, поэтому работают без запущенного бота.
+        if lang:
+            buttons = [(n.split(" · ")[0] if lang == "ru" or " · " not in n else n.split(" ")[0] + " " + n.split(" · ")[1], u)
+                       for n, u in buttons]
         rows = [{"type": 1, "components": [{"type": 2, "style": 5, "label": n, "url": u} for n, u in buttons[i:i + 5]]}
                 for i in range(0, len(buttons), 5)]
         if rows:

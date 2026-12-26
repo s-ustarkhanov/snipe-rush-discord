@@ -1,0 +1,38 @@
+color: 5B8CFF
+image: guide.jpg
+=== RU: 🧭 Куда писать
+{#news} новости и опросы
+{#updates} что изменилось в игре
+{#contests} конкурсы, призы и клип недели
+{#chat} общение
+{#lfg} найти, с кем играть
+{#clips} скриншоты и клипы
+{#art} рисунки и мемы
+{#bugs} что сломалось
+{#ideas} что добавить
+{#nick} твой ник в Roblox, чтобы получать призы
+{#help} жалоба, читер, вопрос про бан или покупку
+
+**Роли за активность**
+Общайся и выкладывай клипы, и бот выдаст 🎯 Sharpshooter, 🔥 Ace и 🌟 Legend.
+Лучший клип недели получает роль 🎬 и приз от разработчика.
+
+Другой язык, режимы и уведомления: <id:customize>
+=== EN: 🧭 Where to go
+{#news} news and polls
+{#updates} what changed in the game
+{#contests} contests, prizes and the clip of the week
+{#chat} hang out
+{#lfg} find people to play with
+{#clips} screenshots and clips
+{#art} drawings and memes
+{#bugs} what broke
+{#ideas} what to add
+{#nick} your Roblox username, so prizes can reach you
+{#help} private reports: cheaters, bans, purchases
+
+**Activity roles**
+Chat and share clips, and the bot gives you 🎯 Sharpshooter, 🔥 Ace and 🌟 Legend.
+The best clip of the week gets the 🎬 role and a prize from the developer.
+
+Another language, modes and pings: <id:customize>

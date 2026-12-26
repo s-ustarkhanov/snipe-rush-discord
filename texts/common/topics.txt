@@ -3,14 +3,14 @@ news: Новости и опросы · News and polls
 updates: Что изменилось в игре · What changed in the game
 links: Все ссылки в одном месте · Every link in one place
 contests: Конкурсы, правила и итоги · Contests, rules and results
-entries: **Сюда приносят работы на конкурс.** Одна тема, одна работа, своя и сделанная для этого конкурса. Какой конкурс идёт, смотри в {#contests}.⏎⏎Голосуй 👍 за чужие работы: за свою голос не считается.⏎⏎**Contest entries go here.** One post, one entry, made by you for this contest. See {#contests} for what's on. Vote with 👍: votes for yourself don't count.
+entries: **Сюда приносят работы на конкурс.** Одна тема, одна работа, своя и сделанная для этого конкурса. Какой конкурс идёт, смотри в {#contests}.⏎⏎Голосуй 👍 за чужие работы: за свою голос не считается. ‖ **Contest entries go here.** One post, one entry, made by you for this contest. See {#contests} for what's on. Vote with 👍: votes for yourself don't count.
 art: Рисунки, мемы, монтаж · Art, memes, edits
 about: Как играть, режимы, частые вопросы · How to play, modes, FAQ
-chat: Общение на русском
-chat-en: Chat in English
+chat: Общение на русском ‖ Chat in English
 clips: Скриншоты и клипы из игры · Screenshots and clips
+nick: Напиши свой ник в Roblox, чтобы получать призы ‖ Send your Roblox username to receive prizes
 help: Жалобы, баны, покупки: значок веток вверху → Создать · Reports, bans, purchases: threads icon → Create
 staff: Только для команды. Сюда приходят сводки бота и сообщения Discord
 modlog: Что заблокировал AutoMod
-bugs: **Одна тема, один баг.** Прежде поищи, вдруг о нём уже написали.⏎⏎1. Что делал и что случилось⏎2. Где: режим, карта или меню⏎3. Телефон, компьютер, планшет или консоль⏎4. Повторяется или было один раз⏎5. Скриншот или видео⏎⏎Дыры, которые дают преимущество, пиши лично в {#help}.⏎⏎**One post, one bug.** Search first. Tell us what you did, what happened, which mode and map, your device, how often, and add a screenshot. Send exploits privately in {#help}.
-ideas: **Одна тема, одна идея.** Нравится чужая? Поставь 👍, так видно, чего хочет большинство.⏎⏎Объясни, зачем это игре: что станет интереснее или удобнее.⏎⏎**One post, one idea.** Like someone else's? Add 👍. Say why the game needs it.
+bugs: **Одна тема, один баг.** Прежде поищи, вдруг о нём уже написали.⏎⏎1. Что делал и что случилось⏎2. Где: режим, карта или меню⏎3. Телефон, компьютер, планшет или консоль⏎4. Повторяется или было один раз⏎5. Скриншот или видео⏎⏎Дыры, которые дают преимущество, пиши лично в {#help}. ‖ **One post, one bug.** Search first. Tell us what you did, what happened, which mode and map, your device, how often, and add a screenshot. Send exploits privately in {#help}.
+ideas: **Одна тема, одна идея.** Нравится чужая? Поставь 👍, так видно, чего хочет большинство.⏎⏎Объясни, зачем это игре: что станет интереснее или удобнее. ‖ **One post, one idea.** Like someone else's? Add 👍. Say why the game needs it.

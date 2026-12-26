@@ -33,56 +33,73 @@ EVERYONE_OFF = bits("MENTION_EVERYONE", "CREATE_PUBLIC_THREADS", "CREATE_PRIVATE
 BOT = bits("ADD_REACTIONS", "VIEW_CHANNEL", "SEND_MESSAGES", "EMBED_LINKS", "READ_MESSAGE_HISTORY", "MENTION_EVERYONE", "SEND_POLLS",
            "MANAGE_THREADS")
 
-ROLES = [  # ключ, название, цвет, отдельно в списке, можно упоминать всем, права
-    ("dev", "👑 Разработчик · Dev", 0xFFB43C, True, False, 0),
-    ("mod", "🛡️ Модератор · Mod", 0x4CC38A, True, False, MOD),
-    ("winner", "🥇 Победитель · Winner", 0xF1C40F, True, False, 0),
-    ("creator", "🎬 Контент-мейкер · Creator", 0xE05CB0, True, False, 0),
-    ("tester", "🧪 Тестер · Tester", 0x5BC8FF, False, False, 0),
-    ("news", "🔔 Новости · News", 0, False, False, 0),
-    ("events", "🏆 Конкурсы · Events", 0, False, False, 0),
-    ("play", "🎯 Играть · LFG", 0, False, True, 0),
-    ("mobile", "📱 Телефон · Mobile", 0, False, False, 0),
-    ("pc", "💻 ПК · PC", 0, False, False, 0),
-    ("console", "🎮 Консоль · Console", 0, False, False, 0),
+ROLES = [  # ключ, название, цвет, отдельно в списке, можно упоминать всем, права. Названия на английском: роли видят все.
+    ("dev", "👑 Developer", 0xFFB43C, True, False, 0),
+    ("mod", "🛡️ Moderator", 0x4CC38A, True, False, MOD),
+    ("vip", "💎 VIP", 0x7DE3FF, True, False, 0),
+    ("clip", "🎬 Clip of the Week", 0xFF7A3C, True, False, 0),
+    ("winner", "🥇 Winner", 0xF1C40F, True, False, 0),
+    ("creator", "🎥 Creator", 0xE05CB0, True, False, 0),
+    ("tester", "🧪 Tester", 0x5BC8FF, False, False, 0),
+    ("lvl3", "🌟 Legend", 0xFFD84D, True, False, 0),
+    ("lvl2", "🔥 Ace", 0xFF5A5A, False, False, 0),
+    ("lvl1", "🎯 Sharpshooter", 0xB07CFF, False, False, 0),
+    ("lang-ru", "🇷🇺 Русский", 0, False, False, 0),
+    ("lang-en", "🇬🇧 English", 0, False, False, 0),
+    ("news", "🔔 News", 0, False, False, 0),
+    ("events", "🏆 Events", 0, False, False, 0),
+    ("play", "🎮 LFG", 0, False, True, 0),
+    ("m-ffa", "🔫 FFA & Gun Game", 0, False, False, 0),
+    ("m-duel", "⚔️ Duels", 0, False, False, 0),
+    ("m-team", "👥 Team 5v5", 0, False, False, 0),
+    ("m-flag", "🚩 Capture the Flag", 0, False, False, 0),
+    ("mobile", "📱 Mobile", 0, False, False, 0),
+    ("pc", "💻 PC", 0, False, False, 0),
+    ("console", "🕹️ Console", 0, False, False, 0),
 ]
 
 TEXT, VOICE, CATEGORY, NEWS, FORUM = 0, 2, 4, 5, 15
-# ключ, название, тип, категория, доступ, медленный режим в секундах
+# Каналы каждой языковой папки: ключ, название по-русски, по-английски, тип, доступ, медленный режим в секундах.
+# lang-read видят только те, кто выбрал язык: иначе уведомление о новости пришло бы дважды, из обеих папок.
+PER_LANG = [
+    ("news", "📢новости", "📢news", NEWS, "lang-read", 0),
+    ("updates", "🛠️обновления", "🛠️updates", NEWS, "lang-read", 0),
+    ("about", "🎮об-игре", "🎮about", TEXT, "read", 0),
+    ("links", "🔗ссылки", "🔗links", TEXT, "read", 0),
+    ("contests", "🏆конкурсы", "🏆contests", TEXT, "lang-read", 0),
+    ("entries", "🏅работы", "🏅entries", FORUM, "open", 60),
+    ("chat", "💬чат", "💬general", TEXT, "open", 3),
+    ("lfg", "🎯поиск-команды", "🎯look-for-team", TEXT, "open", 120),
+    ("clips", "📸клипы", "📸clips", TEXT, "open", 30),
+    ("art", "🎨арт-и-мемы", "🎨art-and-memes", TEXT, "open", 30),
+    ("bugs", "🐞баги", "🐞bugs", FORUM, "open", 60),
+    ("ideas", "💡идеи", "💡ideas", FORUM, "open", 60),
+    ("nick", "🏷️ник-в-roblox", "🏷️roblox-nick", TEXT, "open", 30),
+    ("help", "🛟жалобы", "🛟help", TEXT, "ticket", 0),
+    ("voice", "🔊 Отряд", "🔊 Squad", VOICE, "open", 0),
+]
+# ключ, название, тип, категория, доступ, медленный режим
 CHANNELS = [
-    ("cat-info", "ИНФО · INFO", CATEGORY, None, "open", 0),
-    ("start", "👋-старт-start", TEXT, "cat-info", "read", 0),
-    ("news", "📢-новости-news", NEWS, "cat-info", "read", 0),
-    ("updates", "🛠️-обновления-updates", NEWS, "cat-info", "read", 0),
-    ("links", "🔗-ссылки-links", TEXT, "cat-info", "read", 0),
-    ("about", "🎮-об-игре-about", TEXT, "cat-info", "read", 0),
-    ("cat-events", "КОНКУРСЫ · EVENTS", CATEGORY, None, "open", 0),
-    ("contests", "🏆-конкурсы-events", TEXT, "cat-events", "read", 0),
-    ("entries", "🏅-работы-entries", FORUM, "cat-events", "open", 60),
-    ("cat-talk", "ОБЩЕНИЕ · COMMUNITY", CATEGORY, None, "open", 0),
-    ("chat", "💬-чат", TEXT, "cat-talk", "open", 3),
-    ("chat-en", "💬-chat-en", TEXT, "cat-talk", "open", 3),
-    ("lfg", "🎯-найти-команду-lfg", TEXT, "cat-talk", "open", 120),
-    ("clips", "📸-клипы-clips", TEXT, "cat-talk", "open", 30),
-    ("art", "🎨-арт-и-мемы-art", TEXT, "cat-talk", "open", 30),
-    ("voice-1", "🔊 Отряд 1 · Squad 1", VOICE, "cat-talk", "open", 0),
-    ("voice-2", "🔊 Отряд 2 · Squad 2", VOICE, "cat-talk", "open", 0),
-    ("cat-help", "ОБРАТНАЯ СВЯЗЬ · FEEDBACK", CATEGORY, None, "open", 0),
-    ("bugs", "🐞-баги-bugs", FORUM, "cat-help", "open", 60),
-    ("ideas", "💡-идеи-ideas", FORUM, "cat-help", "open", 60),
-    ("help", "🛟-жалобы-help", TEXT, "cat-help", "ticket", 0),
-    ("cat-staff", "КОМАНДА · STAFF", CATEGORY, None, "staff", 0),
+    ("cat-info", "🎯 SNIPE RUSH", CATEGORY, None, "open", 0),
+    ("start", "👋start", TEXT, "cat-info", "read", 0),
+]
+for _n, _lang, _title in ((1, "ru", "🇷🇺 РУССКИЙ"), (2, "en", "🇬🇧 ENGLISH")):
+    CHANNELS.append((f"cat.{_lang}", _title, CATEGORY, None, "open", 0))
+    CHANNELS += [(f"{c[0]}.{_lang}", c[_n], c[3], f"cat.{_lang}", c[4], c[5]) for c in PER_LANG]
+CHANNELS += [
+    ("cat-staff", "🔒 STAFF", CATEGORY, None, "staff", 0),
     ("staff", "🔒-команда-staff", TEXT, "cat-staff", "staff", 0),
     ("modlog", "🚨-автомод-log", TEXT, "cat-staff", "staff", 0),
 ]
-TAGS = {  # название, эмодзи, ставит только команда
-    "entries": [("Клип · Clip", "🎬", False), ("Арт · Art", "🎨", False), ("Карта · Map", "🗺️", False),
-                ("Победитель · Winner", "🥇", True)],
-    "bugs": [("Телефон · Mobile", "📱", False), ("ПК · PC", "💻", False), ("Консоль · Console", "🎮", False),
-             ("Принят · Confirmed", "✅", True), ("Исправлен · Fixed", "🎉", True)],
-    "ideas": [("Карта · Map", "🗺️", False), ("Режим · Mode", "🎲", False), ("Оружие · Weapon", "🔫", False),
-              ("Скин · Skin", "🎨", False), ("В планах · Planned", "📌", True), ("Готово · Done", "🎉", True)],
+_TAGS = {  # по-русски, по-английски, эмодзи, ставит только команда
+    "entries": [("Клип", "Clip", "🎬", False), ("Арт", "Art", "🎨", False), ("Карта", "Map", "🗺️", False),
+                ("Победитель", "Winner", "🥇", True)],
+    "bugs": [("Телефон", "Mobile", "📱", False), ("ПК", "PC", "💻", False), ("Консоль", "Console", "🎮", False),
+             ("Принят", "Confirmed", "✅", True), ("Исправлен", "Fixed", "🎉", True)],
+    "ideas": [("Карта", "Map", "🗺️", False), ("Режим", "Mode", "🎲", False), ("Оружие", "Weapon", "🔫", False),
+              ("Скин", "Skin", "🎨", False), ("В планах", "Planned", "📌", True), ("Готово", "Done", "🎉", True)],
 }
+TAGS = {f"{k}.{lang}": [(t[n], t[2], t[3]) for t in v] for k, v in _TAGS.items() for n, lang in ((0, "ru"), (1, "en"))}
 
 SCAM = ["*discord.gg/*", "*discord.com/invite/*", "*discordapp.com/invite/*", "*free robux*", "*robux generator*",
         "*free nitro*", "*бесплатные робукс*", "*раздача робукс*", "*бесплатный нитро*"]
@@ -116,20 +133,22 @@ class Builder:
 
     def check_texts(self):
         """До первого обращения к серверу: опечатка в файле не должна оставить его наполовину готовым."""
-        for _, _, doc, _ in self.texts.info():
-            self.texts.message(doc, {})
+        for _, _, doc, _, lang in self.texts.info():
+            self.texts.message(doc, {}, lang=lang)
         for doc in self.texts.posts():
-            self.texts.message(doc, {})
+            for lang in self.st.langs:
+                self.texts.message(doc, {}, lang=lang)
         sample = dict.fromkeys(("prize", "prize_en", "deadline", "contest", "contest_en", "winners", "visits",
-                                "visits_en"), "0")
-        extra = [self.texts._common(n) for n in ("contest-results", "milestone")]
+                                "visits_en", "author", "clip"), "0")
+        extra = [self.texts._common(n) for n in ("contest-results", "milestone", "clip-week")]
         folder = os.path.join(self.st.dir, "contests")
         extra += [os.path.join(folder, f) for f in os.listdir(folder)] if os.path.isdir(folder) else []
         for path in extra:
             if path.endswith(".txt") and os.path.exists(path):
-                self.texts.message(Doc(path), {}, None, sample)
+                for lang in self.st.langs:
+                    self.texts.message(Doc(path), {}, None, sample, lang)
         for k in self.topics:
-            self.texts.fill(self.topics[k], {})
+            self.texts.fill(self.topics[k], {}, lang=k.partition('.')[2] or 'ru')
 
     def load(self):
         self.me = self.api.get("/users/@me")
@@ -184,7 +203,7 @@ class Builder:
             self.state["roles"][key] = r["id"]
             self.save()
 
-    def overwrites(self, access):
+    def overwrites(self, access, lang=None):
         ev = {"id": self.gid, "type": 0, "allow": 0, "deny": 0}
         out = [ev]
         # Права самого бота прописаны в каналах, чтобы посты выходили и после снятия «Администратора».
@@ -195,6 +214,13 @@ class Builder:
         elif access == "ticket":
             ev["deny"] = bits("SEND_MESSAGES", "CREATE_PUBLIC_THREADS")
             ev["allow"] = bits("CREATE_PRIVATE_THREADS", "SEND_MESSAGES_IN_THREADS")
+        elif access == "lang-read":
+            ev["deny"] = bits("VIEW_CHANNEL", "SEND_MESSAGES", "SEND_MESSAGES_IN_THREADS", "CREATE_PUBLIC_THREADS",
+                              "CREATE_PRIVATE_THREADS")
+            for key in ("lang-" + lang, "dev", "mod"):
+                rid = self.state["roles"].get(key)
+                if rid in self.live_roles:
+                    out.append({"id": rid, "type": 0, "deny": 0, "allow": bits("VIEW_CHANNEL")})
         elif access == "staff":
             ev["deny"] = bits("VIEW_CHANNEL")
             for key in ("dev", "mod"):
@@ -206,7 +232,8 @@ class Builder:
 
     def channel(self, key):
         i, (_, name, typ, parent, access, slow) = next((i, c) for i, c in enumerate(CHANNELS) if c[0] == key)
-        if key == "chat-en" and not self.st.english or key.startswith("voice-") and not self.st.voice:
+        lang = key.partition(".")[2]
+        if lang and lang not in self.st.langs or key.startswith("voice.") and not self.st.voice:
             return
         cid = self.state["channels"].get(key)
         if cid in self.live:
@@ -225,8 +252,8 @@ class Builder:
             raise TextError(f"На сервере уже есть канал «{name}», и его видят все. Переименуй его или закрой, "
                             "а потом запусти ещё раз: туда пойдут служебные сообщения.")
         if not c:
-            topic = self.texts.fill(self.topics.get(key, ""), self.state)
-            body = {"name": name, "type": typ, "position": i, "permission_overwrites": self.overwrites(access)}
+            topic = self.texts.fill(self.topics.get(key, ""), self.state, lang=lang or "ru")
+            body = {"name": name, "type": typ, "position": i, "permission_overwrites": self.overwrites(access, lang)}
             pid = self.state["channels"].get(parent)
             if pid in self.live:
                 body["parent_id"] = pid
@@ -240,7 +267,7 @@ class Builder:
                 body.update(available_tags=[{"name": n, "emoji_name": e, "moderated": m} for n, e, m in TAGS[key]],
                             default_reaction_emoji={"emoji_name": "👍"}, default_auto_archive_duration=10080,
                             default_sort_order=0, default_forum_layout=1)
-            elif key == "help":
+            elif key.startswith("help."):
                 body["default_auto_archive_duration"] = 10080
             try:
                 c = self._create(f"/guilds/{self.gid}/channels", body, find)
@@ -275,8 +302,8 @@ class Builder:
                 self.api.patch(f"/guilds/{self.gid}/roles/{self.gid}", {"permissions": str(ev & ~EVERYONE_OFF)}, REASON)
             body = {"verification_level": max(2, g.get("verification_level", 0)), "explicit_content_filter": 2,
                     "default_message_notifications": 1, "preferred_locale": "ru"}
-            if ch.get("chat") in self.live:
-                body["system_channel_id"] = ch["chat"]
+            if ch.get("chat.ru") in self.live:
+                body["system_channel_id"] = ch["chat.ru"]
                 body["system_channel_flags"] = 1 << 2  # приветствия оставить, советы по настройке убрать
             self.api.patch(f"/guilds/{self.gid}", body, REASON)
             once["safety"] = True
@@ -362,11 +389,11 @@ class Builder:
                             lambda: self.find_own(cid, title))
 
     def messages(self):
-        for key, chan, doc, pin in self.texts.info():
+        for key, chan, doc, pin, lang in self.texts.info():
             cid = self.state["channels"].get(chan)
             if cid not in self.live:
                 continue
-            msg = self.texts.message(doc, self.state)
+            msg = self.texts.message(doc, self.state, lang=lang)
             h, old = fingerprint(msg), self.state["messages"].get(key)
             if old and old["channel"] == cid:
                 try:
@@ -467,8 +494,7 @@ class Builder:
     # ------------------------------------------------------------ знакомство и приглашение
 
     def onboarding(self):
-        if self.state["once"].get("onboarding") == 2:
-            return
+        """Вопросы при входе: интересы, режимы, на чём играет и язык. Язык открывает свою папку, можно выбрать оба."""
         ch, ro = self.state["channels"], self.state["roles"]
         path = f"/guilds/{self.gid}/onboarding"
 
@@ -476,33 +502,52 @@ class Builder:
             return [{"title": t, "description": d, "emoji_name": e, "role_ids": [ro[k]], "channel_ids": []}
                     for k, t, d, e in rows if ro.get(k) in self.live_roles]
 
-        titles = ("О чём тебе сообщать? · What should we ping you about?", "На чём играешь? · What do you play on?")
+        def folder(lang):
+            return [ch[k] for k, _, t, p, a, _ in CHANNELS if p == f"cat.{lang}" and a in ("open", "read", "ticket")
+                    and t != VOICE and ch.get(k) in self.live]
+
+        langs = options([x for x in (("lang-ru", "Русский", "Вся русская папка: чат, новости, конкурсы", "🇷🇺"),
+                                     ("lang-en", "English", "The English folder: chat, news, contests", "🇬🇧"))
+                         if x[0][5:] in self.st.langs])
+        for o, lang in zip(langs, self.st.langs):
+            o["channel_ids"] = folder(lang)
         prompts = [
-            {"title": titles[0], "single_select": False, "options": options((
-                ("news", "Новости игры · Game news", "Обновления и опросы · Updates and polls", "🔔"),
-                ("events", "Конкурсы · Events", "Призы и голосования · Prizes and voting", "🏆"),
-                ("play", "Зовите играть · Call me to play", "Когда собирают команду · When people team up", "🎯")))},
-            {"title": titles[1], "single_select": True, "options": options((
-                ("mobile", "Телефон или планшет · Mobile", None, "📱"), ("pc", "Компьютер · PC", None, "💻"),
-                ("console", "Консоль · Console", None, "🎮")))}]
-        prompts = [dict(p, id=str(i), type=0, required=False, in_onboarding=True)
+            {"title": "What do you want to hear about? · О чём тебе сообщать?", "single_select": False,
+             "options": options((("news", "News · Новости игры", "Updates and polls · Обновления и опросы", "🔔"),
+                                 ("events", "Contests · Конкурсы", "Prizes and voting · Призы и голосования", "🏆"),
+                                 ("play", "Team up · Зовите играть", "When people build a squad · Когда собирают команду",
+                                  "🎮")))},
+            {"title": "Which modes do you like? · Какие режимы любишь?", "single_select": False,
+             "options": options((("m-ffa", "FFA & Gun Game", "Every sniper for themselves · Каждый сам за себя", "🔫"),
+                                 ("m-duel", "Duels · Дуэли", "1v1, 2v2, 3v3", "⚔️"),
+                                 ("m-team", "Team 5v5 · Командный бой", "First to 60 kills · До 60 убийств", "👥"),
+                                 ("m-flag", "Capture the Flag · Захват флага", "Three flags to win · Три флага", "🚩")))},
+            {"title": "What do you play on? · На чём играешь?", "single_select": True,
+             "options": options((("mobile", "Mobile · Телефон", None, "📱"), ("pc", "PC · Компьютер", None, "💻"),
+                                 ("console", "Console · Консоль", None, "🕹️")))},
+            {"title": "Your language? · Твой язык?", "single_select": False, "required": True, "options": langs}]
+        prompts = [dict({"required": False}, **p, id=str(i), type=0, in_onboarding=True)
                    for i, p in enumerate(p for p in prompts if p["options"])]
-        defaults = [ch[k] for k, _, t, _, a, _ in CHANNELS
-                    if t not in (CATEGORY, VOICE) and a != "staff" and ch.get(k) in self.live]
+        # Папки языков попадают к человеку через ответ, а сразу все видят только канал start.
+        body = {"enabled": True, "mode": 1, "default_channel_ids": [ch["start"]] if ch.get("start") in self.live else [],
+                "prompts": prompts}
+        h = fingerprint(body)
+        if self.state["once"].get("onboarding") == h:
+            return
+        known = {p["title"] for p in prompts} | {"О чём тебе сообщать? · What should we ping you about?",
+                                                 "На чём играешь? · What do you play on?"}
         try:
             now = self.api.get(path)
-            ours = all(p.get("title") in titles for p in now.get("prompts") or [])
-            if (now.get("enabled") or now.get("prompts")) and not (ours and now.get("prompts")):
-                self.say("  • вопросы новичкам уже настроены, не трогаю")
-            else:
-                self.api.put(path, {"enabled": True, "mode": 0, "default_channel_ids": defaults,
-                                    "prompts": prompts}, REASON)
-                self.say("  + вопросы новичкам: уведомления и на чём играет")
-            self.state["once"]["onboarding"] = 2
+            if now.get("prompts") and not all(p.get("title") in known for p in now["prompts"]):
+                self.say("  • вопросы новичкам настроены вручную, не трогаю")
+                return
+            self.api.put(path, body, REASON)
+            self.say("  + вопросы новичкам: интересы, режимы, устройство и язык")
+            self.state["once"]["onboarding"] = h
             self.save()
         except ApiError as e:
             self.notes.append("Не настроились вопросы для новичков (Настройки сервера → Адаптация). Сервер работает и "
-                              f"без них, но роли для уведомлений придётся выдавать самому. ({explain(e)})")
+                              f"без них, но роли языка придётся выдавать самому. ({explain(e)})")
 
     def invite(self):
         code = self.state.get("invite")
@@ -528,12 +573,13 @@ class Builder:
         self.say("\nРоли")
         self.roles()
         self.say("Каналы")
-        for k in ("cat-info", "start", "cat-events", "contests", "cat-talk", "chat", "chat-en", "lfg", "clips", "art",
-                  "voice-1", "voice-2", "cat-help", "help", "cat-staff", "staff", "modlog", "links"):
-            self.channel(k)
+        later = [c[0] for c in CHANNELS if c[2] in (NEWS, FORUM)]   # им нужно «Сообщество», а ему нужны start и staff
+        for c in CHANNELS:
+            if c[0] not in later:
+                self.channel(c[0])
         self.say("Настройки сервера")
         self.settings()
-        for k in ("news", "updates", "about", "entries", "bugs", "ideas"):
+        for k in later:
             self.channel(k)
         self.owner()
         self.say("Картинки")

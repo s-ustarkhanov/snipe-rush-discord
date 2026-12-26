@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import base64
 import datetime as dt
+import hashlib
 import json
 import os
 import re
@@ -14,9 +15,9 @@ import sys
 import discord_api as da
 import posts as ps
 import store
-from builder import Builder
+from builder import CATEGORY, CHANNELS, FORUM, ROLES, TAGS, VOICE, Builder
 from commands import Commands
-from content import ROOT, Settings, TextError
+from content import ROOT, Settings, TextError, fingerprint
 
 TASKS = os.path.join(ROOT, "tasks")
 CERT = os.path.join(ROOT, "app", "report-cert.pem")
@@ -80,6 +81,78 @@ class Runner:
         ok = b.run()
         return {"verified": ok, "notes": b.notes, "invite": b.state.get("invite"), "server": b.guild["name"]}
 
+    def do_adopt(self, s):
+        """Сервер уже настроен другим запуском: запомнить готовое по id, ничего не создавая и не меняя."""
+        b = self.builder()
+        bad = [k for k, i in s["channels"].items() if i not in b.live] + [k for k, i in s["roles"].items() if i not in b.live_roles]
+        if bad:
+            raise TextError("Нет на сервере: " + ", ".join(bad))
+        b.state["channels"].update(s["channels"])
+        b.state["roles"].update(s["roles"])
+        rules = {r["name"]: r["id"] for r in self.api.get(f"/guilds/{self.gid}/auto-moderation/rules")}
+        for key, spec in b.automod_specs():
+            if spec["name"] in rules:
+                b.state["automod"][key] = {"id": rules[spec["name"]], "hash": fingerprint(spec)}
+        b.state["once"].update(safety=True, owner=True, onboarding=2)
+        look = b.state.setdefault("look", {})
+        for name, live in (("icon.png", b.guild.get("icon")), ("bot.png", b.me.get("avatar")), ("bot-banner.jpg", b.me.get("banner"))):
+            if live:
+                with open(os.path.join(ROOT, "look", name), "rb") as f:
+                    look[name] = {"file": hashlib.sha256(f.read()).hexdigest()[:20], "live": live}
+        own = [i for i in self.api.get(f"/guilds/{self.gid}/invites")
+               if i.get("inviter", {}).get("id") == b.me["id"] and not i.get("max_age")]
+        if own:
+            b.state["invite"] = own[0]["code"]
+        b.save()
+        return {"channels": len(b.state["channels"]), "roles": len(b.state["roles"]), "invite": b.state.get("invite")}
+
+    def do_arrange(self, s):
+        """Привести принятые каналы к папкам: название, папка, описание, права, метки и порядок. Ничего не удаляет.
+        keep_names: каналы, которые человек назвал сам."""
+        b = self.builder()
+        ids, order, done = b.state["channels"], [], []
+        for key, name, typ, parent, access, _ in CHANNELS:
+            c = b.live.get(ids.get(key))
+            if not c:
+                continue
+            order.append(c["id"])
+            lang = key.partition(".")[2]
+            body = {} if key in s.get("keep_names", []) or c["name"] == name else {"name": name}
+            if parent and c.get("parent_id") != ids.get(parent):
+                body["parent_id"] = ids[parent]
+            if key not in ("cat-staff", "staff", "modlog"):
+                want = b.overwrites(access, lang)
+                have = {(o["id"], o["type"], str(o["allow"]), str(o["deny"])) for o in c.get("permission_overwrites", [])}
+                if {(o["id"], o["type"], o["allow"], o["deny"]) for o in want} != have:
+                    body["permission_overwrites"] = want
+                topic = b.texts.fill(b.topics.get(key, ""), b.state, lang=lang or "ru")
+                if typ not in (CATEGORY, VOICE) and topic and (c.get("topic") or "") != topic:
+                    body["topic"] = topic
+            if key in TAGS and c["type"] == FORUM:
+                old = c.get("available_tags", [])
+                if [t["name"] for t in old] != [t[0] for t in TAGS[key]]:
+                    body["available_tags"] = [dict({"name": n, "emoji_name": e, "moderated": m},
+                                                   **({"id": old[i]["id"]} if i < len(old) else {}))
+                                              for i, (n, e, m) in enumerate(TAGS[key])]
+            if body:
+                self.api.patch(f"/channels/{c['id']}", body, "Language folders")
+                done.append(f"{c['name']}: {', '.join(body)}")
+        rest = sorted((c for c in b.live.values() if c["id"] not in order), key=lambda c: (c.get("position", 0), int(c["id"])))
+        self.api.patch(f"/guilds/{self.gid}/channels", [{"id": i, "position": n} for n, i in
+                                                         enumerate(order + [c["id"] for c in rest])], "Language folders")
+        for key, name, *_ in ROLES:
+            r = b.live_roles.get(b.state["roles"].get(key))
+            if r and r["name"] != name and " · " in r["name"]:   # только наши двуязычные названия
+                self.api.patch(f"/guilds/{self.gid}/roles/{r['id']}", {"name": name}, "Language folders")
+                done.append(f"{r['name']} → {name}")
+        return done
+
+    def do_texts(self, s):
+        """Обновить только сообщения бота в каналах, остального не касаться."""
+        b = self.builder()
+        b.messages()
+        return "ok"
+
     def do_command(self, s):
         """Та же команда, что и в Discord: обнова, новость, конкурс и остальные."""
         b = self.builder()
@@ -113,7 +186,8 @@ class Runner:
             fresh.sort(key=lambda t: -int(t.get("last_message_id") or t["id"]))
             out[kind] = [{"id": t["id"], "title": t["name"], "messages": [
                 short(m) for m in reversed(self.api.get(f"/channels/{t['id']}/messages?limit=50"))]} for t in fresh[:40]]
-        for key in ["modlog"] + [k for k in s.get("extra", []) if k in ("chat", "chat-en", "lfg", "clips", "art")]:
+        extra = [f"{k}.{x}" for k in s.get("extra", []) if k in ("chat", "lfg", "clips", "art") for x in b.st.langs]
+        for key in ["modlog"] + extra:
             cid = b.state["channels"].get(key)
             if cid in b.live:
                 rows = [m for m in self.api.get(f"/channels/{cid}/messages?limit=100") if ps.created(m["id"]) >= since]
@@ -129,7 +203,7 @@ class Runner:
         def fill(v):
             if isinstance(v, str):
                 v = v.replace("{guild}", self.gid)
-                v = re.sub(r"\{#([\w-]+)\}", lambda m: state["channels"][m[1]], v)
+                v = re.sub(r"\{#([\w.-]+)\}", lambda m: state["channels"][m[1]], v)
                 v = re.sub(r"\{@([\w-]+)\}", lambda m: state["roles"][m[1]], v)
                 f = re.fullmatch(r"\{file:((?:look|texts/images)/[\w.-]+\.(png|jpe?g))\}", v)
                 if f:   # картинка для иконки, эмодзи и других полей, где Discord ждёт её прямо в запросе

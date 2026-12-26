@@ -62,26 +62,34 @@ class Posts:
         return out
 
     def publish(self, doc: Doc, now=None, again=False) -> str:
-        """Публикует пост в новости и возвращает ссылку."""
+        """Публикует пост в папке каждого языка, на котором он написан, и возвращает ссылки."""
         if doc.meta.get("needs_link", "").lower() == "yes" and not self.texts.st.link:
             raise TextError("В settings.ini не заполнена ссылка на игру: game_link. Без неё пост публиковать рано.")
         chan = doc.meta.get("channel", "news")
         if chan not in ("news", "updates"):
             raise TextError(f"В файле {doc.name}.txt строка channel: может быть news или updates")
-        cid = self.state["channels"].get(chan)
-        if not cid:
-            raise TextError("Канал для поста не найден. Сначала запусти 1_setup.bat.")
         now = now or utcnow()
-        msg = self.texts.message(doc, self.state, now)
-        title = self.texts.title(msg)
-        found = None if again else self.b.find_own(cid, title)   # на случай, если память скрипта потерялась
-        m = found or self.b.send(cid, msg, salt=now.isoformat() if again else "")
+        urls = []
+        for lang in self.langs(doc):
+            cid = self.state["channels"].get(f"{chan}.{lang}")
+            if not cid:
+                raise TextError("Канал для поста не найден. Сначала нужна настройка сервера.")
+            msg = self.texts.message(doc, self.state, now, lang=lang)
+            found = None if again else self.b.find_own(cid, self.texts.title(msg))   # если память потерялась
+            m = found or self.b.send(cid, msg, salt=now.isoformat() if again else "")
+            if not found:
+                self.state["last_post"] = now.isoformat()
+            urls.append(self.url(cid, m))
         if not again:
             self.state["posts"][doc.name] = {"id": m["id"], "at": now.isoformat()}
-        if not found:
-            self.state["last_post"] = now.isoformat()
         self.b.save()
+        return " ".join(urls)
+
+    def url(self, cid, m) -> str:
         return f"https://discord.com/channels/{self.b.gid}/{cid}/{m['id']}"
+
+    def langs(self, doc: Doc) -> list:
+        return [x for x in self.texts.st.langs if "POLL" in doc.sections or x.upper() in doc.sections]
 
     def start(self, now=None) -> str:
         now = now or utcnow()
@@ -104,7 +112,7 @@ class Posts:
 
     def _threads(self):
         ch = self.state["channels"]
-        by_parent = {ch[k]: k for k in ("bugs", "ideas", "help") if ch.get(k)}
+        by_parent = {ch[f"{k}.{x}"]: k for k in ("bugs", "ideas", "help") for x in self.texts.st.langs if ch.get(f"{k}.{x}")}
         out = {"bugs": [], "ideas": [], "help": []}
         for t in self.api.get(f"/guilds/{self.b.gid}/threads/active")["threads"]:
             if t.get("parent_id") in by_parent:
@@ -174,8 +182,9 @@ class Posts:
                 self.b.save()
             return None
         n = f"{top:,}".replace(",", " ")
-        msg = self.texts.message(Doc(path), self.state, now, {"visits": n, "visits_en": f"{top:,}"})
-        self.b.send(self.state["channels"]["news"], msg)
+        for lang in self.texts.st.langs:
+            msg = self.texts.message(Doc(path), self.state, now, {"visits": n, "visits_en": f"{top:,}"}, lang)
+            self.b.send(self.state["channels"][f"news.{lang}"], msg)
         self.state["milestone"] = top
         self.state["last_post"] = now.isoformat()
         self.b.save()
@@ -207,6 +216,17 @@ class Posts:
             done.append("сводка отправлена")
         if self.contest_over(now):
             done.append("конкурс закончился")
+        import clips
+        import levels
+        import nicks
+        n = nicks.run(self)
+        if n:
+            done.append(f"новых ников: {n}")
+        if clips.weekly(self, now):
+            done.append("лучшие клипы недели отправлены")
+        n = levels.run(self, now)
+        if n:
+            done.append(f"новых ролей за активность: {n}")
         top = self.milestone(now)
         if top:
             done.append(f"пост о {top} посещений")

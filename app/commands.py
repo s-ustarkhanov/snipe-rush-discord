@@ -8,6 +8,7 @@ import os
 import re
 import urllib.request
 
+import clips
 import contests as ct
 from content import TEXTS, Doc, TextError
 from discord_api import ApiError, Unclear, explain
@@ -21,10 +22,12 @@ HELP = """Напиши мне здесь, начни с упоминания. П
 `обнова` и с новой строки, что изменилось: пост в обновления
 `новость` и заголовок, с новой строки текст: пост в новости
 `скоро` и текст: тизер
+Напиши `обнова всем` или `новость всем`, и придёт уведомление каждому на сервере.
 Можно прикрепить свою картинку, а английский текст написать ниже после строки `EN`.
 
 `открыть`: первый пост «игра открыта», с него начинается план на месяц
 `план`: что и когда выйдет · `пауза` и `продолжить`: остановить план и вернуть
+`клип`: лучшие клипы за неделю · `клип 1 VIP и 5000 монет`: наградить
 `конкурс`: список конкурсов и как запустить · `итоги`: посчитать голоса
 `сводка`: новые баги, идеи и обращения за неделю"""
 
@@ -105,7 +108,8 @@ class Commands:
         act = {
             "обнова": "update", "обновление": "update", "новость": "news", "скоро": "teaser", "тизер": "teaser",
             "открыть": "launch", "открываем": "launch", "план": "plan", "пауза": "pause", "продолжить": "resume",
-            "конкурс": "contest", "итоги": "results", "сводка": "digest"}.get(word)
+            "конкурс": "contest", "итоги": "results", "сводка": "digest", "клип": "clip",
+            "клипы": "clip"}.get(word)
         if act in ("update", "news", "teaser"):
             return self.own_post(act, rest, m, now)
         return getattr(self, "do_" + act)(rest, now) if act else HELP
@@ -116,9 +120,17 @@ class Commands:
         if not ru:
             return "Не вижу текста. Напиши его в том же сообщении с новой строки."
         doc = Doc(os.path.join(TEXTS, "my", name + ".txt"))
+        every = re.match(r"(всем|@everyone)\b[ \t:]*\n?", ru, re.I)
+        if every:
+            ru = ru[every.end():].strip()
+            doc.meta["ping"] = "all"
+            if not ru:
+                return "Не вижу текста. Напиши его в том же сообщении с новой строки."
+
+        titles = {k: v[0] for k, v in doc.sections.items()}
 
         def section(lang, text):
-            title = doc.sections.get(lang, ("",))[0]
+            title = titles[lang]
             if name == "news":
                 head, _, tail = text.partition("\n")
                 title, text = ("📢 " + head.strip(), tail.strip()) if tail.strip() else \
@@ -141,7 +153,8 @@ class Commands:
                 tmp = os.path.join(TEXTS, "images", doc.meta["image"])
                 with open(tmp, "wb") as f:
                     f.write(raw)
-            return "✅ Опубликовано: " + self.p.publish(doc, now, again=True)
+            return "✅ Опубликовано: " + self.p.publish(doc, now, again=True) + \
+                ("" if en or not self.p.texts.st.english else "\nАнглийского текста нет, поэтому в папку ENGLISH не выложил.")
         finally:
             if tmp and os.path.exists(tmp):
                 os.remove(tmp)
@@ -176,6 +189,17 @@ class Commands:
 
     def do_digest(self, rest, now):
         return self.p.digest(self.p._threads(), now, force=True) or "За неделю нового нет."
+
+    def do_clip(self, rest, now):
+        rows = clips.top(self.p, now)
+        if not rows:
+            return "За неделю нет клипов с реакциями."
+        g = re.match(r"^(\d+)\s+(.{2,200})$", rest, re.S)
+        if not g or not 1 <= int(g[1]) <= min(5, len(rows)):
+            return clips.listing(self.p, rows) + "\n\nНаградить: номер и приз, например `клип 1 VIP и 5000 монет / VIP and 5000 coins`."
+        ru, _, en = (x.strip() for x in g[2].partition("/"))
+        url, given = clips.reward(self.p, rows[int(g[1]) - 1], ru, en or ru)
+        return f"✅ Клип недели объявлен: {url}\nРоли: {', '.join(given) or 'не выдались, выдай сам'}. Когда игрок напишет свой ник, я скажу, кому выдать приз в игре."
 
     def do_contest(self, rest, now):
         c = ct.running(self.p)
@@ -223,5 +247,5 @@ class Commands:
                      "до трёх, например `итоги 1 2 3`.")
             win = [top[int(x) - 1] for x in nums]
         url, given = ct.finish(self.p, c, win)
-        return f"✅ Итоги вышли: {url}\nПриз в игре выдай сам." + \
+        return f"✅ Итоги вышли: {url}\nКогда победитель напишет свой ник, я скажу, кому выдать приз в игре." + \
             ("" if given else " Роль «Победитель» тоже выдай сам: у меня нет на это прав.")
