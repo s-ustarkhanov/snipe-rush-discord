@@ -36,7 +36,8 @@
   "nick": "1586425233802264628",
   "prizes": "1586425251330265281",
   "voice.ru": "1586224928469029010",
-  "voice.en": "1586224928469029011"
+  "voice.en": "1586224928469029011",
+  "start.ru": "1586432795553693706"
  },
  "roles": {
   "dev": "1586225255872077914",
@@ -66,13 +67,13 @@
   "welcome": {
    "id": "1586225499883962530",
    "channel": "1586225276444999721",
-   "hash": "733547eebcdd1dd26560",
+   "hash": "c80faa46060ba04201f1",
    "pinned": false
   },
   "rules": {
    "id": "1586225504162283664",
    "channel": "1586225276444999721",
-   "hash": "23f8fb6cdfdaaa87900e",
+   "hash": "65e680d4a1f369b586ad",
    "pinned": false
   },
   "links.ru": {
@@ -198,25 +199,37 @@
   "staff": {
    "id": "1586225540669644996",
    "channel": "1586225465373229247",
-   "hash": "b2e847e506482c2d3d26",
+   "hash": "67fbaa5ff19b57e427d6",
    "pinned": true
   },
   "nick": {
    "id": "1586425508550148128",
    "channel": "1586425233802264628",
-   "hash": "7a1c7862bc09ed5d7386",
+   "hash": "d9d62f0f7a99f2b3ecd0",
    "pinned": true
   },
   "prizes": {
    "id": "1586425556939972660",
    "channel": "1586425251330265281",
-   "hash": "eb40f46e747008b1cc23",
+   "hash": "b4cf2709df994aac35bc",
    "pinned": true
   },
   "language": {
    "id": "1586431427287715873",
    "channel": "1586225276444999721",
-   "hash": "72894044bfe68fb5b2a8",
+   "hash": "44e26ea8b286e5673d37",
+   "pinned": null
+  },
+  "welcome.ru": {
+   "id": "1586432813585145977",
+   "channel": "1586432795553693706",
+   "hash": "d1c8c90c35bec7dfee83",
+   "pinned": null
+  },
+  "rules.ru": {
+   "id": "1586432817863327962",
+   "channel": "1586432795553693706",
+   "hash": "0c96f46cacfdb94aaea0",
    "pinned": null
   }
  },
@@ -241,7 +254,7 @@
  "once": {
   "safety": true,
   "owner": true,
-  "onboarding": "5607b791c4cd8d7c9f5e"
+  "onboarding": "00579301fa3e049330b8"
  },
  "posts": {},
  "bot": "1586223829498470596",
