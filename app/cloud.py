@@ -158,7 +158,7 @@ class Runner:
                                                          enumerate(order + [c["id"] for c in rest])], "Language folders")
         for key, name, *_ in ROLES:
             r = b.live_roles.get(b.state["roles"].get(key))
-            if r and r["name"] != name and " · " in r["name"]:   # только наши двуязычные названия
+            if r and r["name"] != name and (" · " in r["name"] or re.match("[\U0001F1E6-\U0001F1FF]", r["name"])):   # только наши старые названия
                 self.api.patch(f"/guilds/{self.gid}/roles/{r['id']}", {"name": name}, "Language folders")
                 done.append(f"{r['name']} → {name}")
         return done

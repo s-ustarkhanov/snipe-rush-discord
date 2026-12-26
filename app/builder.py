@@ -44,8 +44,8 @@ ROLES = [  # ключ, название, цвет, отдельно в спис�
     ("lvl3", "🌟 Legend", 0xFFD84D, True, False, 0),
     ("lvl2", "🔥 Ace", 0xFF5A5A, False, False, 0),
     ("lvl1", "🎯 Sharpshooter", 0xB07CFF, False, False, 0),
-    ("lang-ru", "🇷🇺 Русский", 0, False, False, 0),
-    ("lang-en", "🇬🇧 English", 0, False, False, 0),
+    ("lang-ru", "Русский", 0, False, False, 0),
+    ("lang-en", "English", 0, False, False, 0),
     ("news", "🔔 News", 0, False, False, 0),
     ("events", "🏆 Events", 0, False, False, 0),
     ("play", "🎮 LFG", 0, False, True, 0),
@@ -83,7 +83,7 @@ CHANNELS = [
     ("start", "👋start", TEXT, "cat-info", "read", 0),
     ("nick", "🏷️roblox-nick", TEXT, "cat-info", "open", 30),
 ]
-for _n, _lang, _title in ((1, "ru", "🇷🇺 РУССКИЙ"), (2, "en", "🇬🇧 ENGLISH")):
+for _n, _lang, _title in ((2, "en", "ENGLISH"), (1, "ru", "РУССКИЙ")):   # английский основной
     CHANNELS.append((f"cat.{_lang}", _title, CATEGORY, None, "open", 0))
     CHANNELS += [(f"{c[0]}.{_lang}", c[_n], c[3], f"cat.{_lang}", c[4], c[5]) for c in PER_LANG]
 CHANNELS += [
@@ -295,7 +295,7 @@ class Builder:
             if ev & EVERYONE_OFF:
                 self.api.patch(f"/guilds/{self.gid}/roles/{self.gid}", {"permissions": str(ev & ~EVERYONE_OFF)}, REASON)
             body = {"verification_level": max(2, g.get("verification_level", 0)), "explicit_content_filter": 2,
-                    "default_message_notifications": 1, "preferred_locale": "ru"}
+                    "default_message_notifications": 1, "preferred_locale": "en-US" if self.st.english else "ru"}
             if ch.get("nick") in self.live:   # здесь бот видит, кто зашёл и ещё не написал ник
                 body["system_channel_id"] = ch["nick"]
                 body["system_channel_flags"] = 1 << 2  # приветствия оставить, советы по настройке убрать
@@ -434,15 +434,15 @@ class Builder:
         presets = [2, 3] + ([1] if self.st.block_swearing else [])
         specs = [
             ("scam", 1, "Приглашения и обман", {"keyword_filter": SCAM},
-             [block("Приглашения на другие серверы и «бесплатные робуксы» здесь запрещены · No invites or free Robux")]
+             [block("No invites or free Robux here · Приглашения на другие серверы и «бесплатные робуксы» запрещены")]
              + alert, True),
             ("swear", 1, "Мат и оскорбления", {"keyword_filter": SWEAR},
-             [block("Без мата, пожалуйста · Please keep it clean")], self.st.block_swearing),
-            ("spam", 3, "Спам", {}, [block("Похоже на спам · This looks like spam")] + alert, True),
+             [block("Please keep it clean · Без мата, пожалуйста")], self.st.block_swearing),
+            ("spam", 3, "Спам", {}, [block("This looks like spam · Похоже на спам")] + alert, True),
             ("preset", 4, "Оскорбления и взрослый контент", {"presets": presets},
-             [block("Такое здесь нельзя · Not allowed here")] + alert, True),
+             [block("Not allowed here · Такое здесь нельзя")] + alert, True),
             ("mentions", 5, "Массовые упоминания", {"mention_total_limit": 5, "mention_raid_protection_enabled": True},
-             [block("Слишком много упоминаний · Too many mentions")] + alert
+             [block("Too many mentions · Слишком много упоминаний")] + alert
              + [{"type": 3, "metadata": {"duration_seconds": 600}}], True),
         ]
         return [(k, {"name": n, "event_type": 1, "trigger_type": t, "trigger_metadata": m, "actions": a,
@@ -499,33 +499,31 @@ class Builder:
         def folder(lang):
             return [ch[k] for k, _, t, p, *_ in CHANNELS if p == f"cat.{lang}" and ch.get(k) in self.live]
 
-        langs = options([x for x in (("lang-ru", "Русский", "Чат, новости и конкурсы на русском", "🇷🇺"),
-                                     ("lang-en", "English", "Chat, news and contests in English", "🇬🇧"))
+        langs = options([x for x in (("lang-en", "English", None, None), ("lang-ru", "Russian", None, None))
                          if x[0][5:] in self.st.langs])
         for o, lang in zip(langs, self.st.langs):
             o["channel_ids"] = folder(lang)
-        if len(langs) == 2:   # отдельная кнопка понятнее, чем подсказка «можно отметить оба»
-            langs.append({"title": "Both · Оба языка", "description": "Both folders at once · Сразу обе папки", "emoji_name": "🌐",
+        if len(langs) == 2:
+            langs.append({"title": "Both", "description": None, "emoji_name": None,
                           "role_ids": [i for o in langs for i in o["role_ids"]],
                           "channel_ids": [i for o in langs for i in o["channel_ids"]]})
-        prompts = [{"title": "Your language? Change it any time · Твой язык? Потом можно сменить", "single_select": True, "required": True, "options": langs}]
+        # Меню при входе только на английском, без пояснений: так решил владелец сервера.
+        prompts = [{"title": "Choose your language", "single_select": True, "required": True, "options": langs}]
         if ch.get("nick") in self.live:   # вписать текст в вопросе Discord не даёт, поэтому ответ ведёт в канал
-            prompts.append({"title": "Your Roblox username? · Твой ник в Roblox?", "single_select": True, "options": [
-                {"title": t, "description": d, "emoji_name": e, "role_ids": [], "channel_ids": [ch["nick"]]} for t, d, e in (
-                    ("I'll type it now · Напишу сейчас", "Send it in #roblox-nick · Канал #roblox-nick", "✍️"),
-                    ("Later · Позже", "You can add it any day · Добавишь в любой день", "⏰"))]})
+            prompts.append({"title": "What's your Roblox username?", "single_select": True, "options": [
+                {"title": t, "description": None, "emoji_name": None, "role_ids": [], "channel_ids": [ch["nick"]]}
+                for t in ("I'll type it in #roblox-nick", "Later")]})
         prompts += [
-            {"title": "Team up? · Звать тебя играть?", "single_select": False, "in_onboarding": False,
-             "options": options((("play", "Call me to play · Зовите играть",
-                                  "When people build a squad · Когда собирают команду", "🎮"),))},
-            {"title": "Which modes do you like? · Какие режимы любишь?", "single_select": False, "in_onboarding": False,
-             "options": options((("m-ffa", "FFA & Gun Game", "Every sniper for themselves · Каждый сам за себя", "🔫"),
-                                 ("m-duel", "Duels · Дуэли", "1v1, 2v2, 3v3", "⚔️"),
-                                 ("m-team", "Team 5v5 · Командный бой", "First to 60 kills · До 60 убийств", "👥"),
-                                 ("m-flag", "Capture the Flag · Захват флага", "Three flags to win · Три флага", "🚩")))},
-            {"title": "What do you play on? · На чём играешь?", "single_select": True, "in_onboarding": False,
-             "options": options((("mobile", "Mobile · Телефон", None, "📱"), ("pc", "PC · Компьютер", None, "💻"),
-                                 ("console", "Console · Консоль", None, "🕹️")))}]
+            {"title": "Team up?", "single_select": False, "in_onboarding": False,
+             "options": options((("play", "Call me to play", "When people build a squad", "🎮"),))},
+            {"title": "Which modes do you like?", "single_select": False, "in_onboarding": False,
+             "options": options((("m-ffa", "FFA & Gun Game", "Every sniper for themselves", "🔫"),
+                                 ("m-duel", "Duels", "1v1, 2v2, 3v3", "⚔️"),
+                                 ("m-team", "Team 5v5", "First to 60 kills", "👥"),
+                                 ("m-flag", "Capture the Flag", "Three flags to win", "🚩")))},
+            {"title": "What do you play on?", "single_select": True, "in_onboarding": False,
+             "options": options((("mobile", "Mobile", None, "📱"), ("pc", "PC", None, "💻"),
+                                 ("console", "Console", None, "🕹️")))}]
         prompts = [{"required": False, "in_onboarding": True, **p, "id": str(i), "type": 0}
                    for i, p in enumerate(p for p in prompts if p["options"])]
         # Папки языков попадают к человеку через ответ, а сразу все видят только start и канал для ников.
@@ -535,12 +533,12 @@ class Builder:
         h = fingerprint(body)
         if self.state["once"].get("onboarding") == h:
             return
-        known = {p["title"] for p in prompts} | {"Your language? · Твой язык?", "О чём тебе сообщать? · What should we ping you about?",
-                                                 "What do you want to hear about? · О чём тебе сообщать?",
-                                                 "На чём играешь? · What do you play on?"}
+        known = {p["title"] for p in prompts} | {   # прежние названия наших вопросов, без перевода после точки
+            "Your language?", "Your language? Change it any time", "Your Roblox username?", "О чём тебе сообщать?",
+            "What do you want to hear about?", "На чём играешь?"}
         try:
             now = self.api.get(path)
-            if now.get("prompts") and not all(p.get("title") in known for p in now["prompts"]):
+            if now.get("prompts") and not all(p.get("title", "").split(" · ")[0] in known for p in now["prompts"]):
                 self.say("  • вопросы новичкам настроены вручную, не трогаю")
                 return
             self.api.put(path, body, REASON)

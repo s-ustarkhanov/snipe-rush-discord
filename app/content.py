@@ -11,7 +11,7 @@ import re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEXTS = os.path.join(ROOT, "texts")
 FOOTER = {"ru": "Автоматическое сообщение бота", "en": "Automated message",
-          None: "Автоматическое сообщение бота · Automated message"}
+          None: "Automated message · Автоматическое сообщение бота"}
 
 
 class TextError(Exception):
@@ -37,7 +37,7 @@ class Settings:
         self.link = s.get("game_link", "").strip()
         self.texts = s.get("texts", "").strip()
         self.english = _yes(s.get("english", "yes"))
-        self.langs = ("ru", "en") if self.english else ("ru",)
+        self.langs = ("en", "ru") if self.english else ("ru",)   # английский основной, поэтому первый
         self.voice = _yes(s.get("voice", "no"))
         self.block_swearing = _yes(s.get("block_swearing", "yes"))
         try:
@@ -246,7 +246,7 @@ class Texts:
             embeds.append({"image": {"url": "attachment://" + doc.meta["image"]}, "color": color})
             msg["_files"] = [path]
             msg["attachments"] = [{"id": "0", "filename": doc.meta["image"]}]
-        for sec in ("RU", "EN"):
+        for sec in ("EN", "RU"):
             low = sec.lower()
             if sec not in doc.sections or low not in self.st.langs or lang not in (None, low):
                 continue
@@ -265,6 +265,8 @@ class Texts:
         if lang:
             buttons = [(n.split(" · ")[0] if lang == "ru" or " · " not in n else n.split(" ")[0] + " " + n.split(" · ")[1], u)
                        for n, u in buttons]
+        elif self.st.english:
+            buttons = [(re.sub(r"^(\S+) (.+) · (.+)$", r"\1 \3 · \2", n), u) for n, u in buttons]
         rows = [{"type": 1, "components": [{"type": 2, "style": 5, "label": n, "url": u} for n, u in buttons[i:i + 5]]}
                 for i in range(0, len(buttons), 5)]
         if rows:

@@ -1,4 +1,4 @@
-start: Приветствие и правила · Welcome and rules
+start: Welcome, language and rules / Приветствие, язык и правила
 news: Новости и опросы · News and polls
 updates: Что изменилось в игре · What changed in the game
 links: Все ссылки в одном месте · Every link in one place
@@ -8,7 +8,7 @@ art: Рисунки, мемы, монтаж · Art, memes, edits
 about: Как играть, режимы, частые вопросы · How to play, modes, FAQ
 chat: Общение на русском ‖ Chat in English
 clips: Чистый клип без музыки и монтажа. Подпиши: Ник: ТвойНик ‖ Pure clips only: no music, no editing. Add: Nick: YourName
-nick: Твой ник в Roblox, одним словом · Your Roblox username, one word
+nick: Your Roblox username, one word / Твой ник в Roblox, одним словом
 prizes: Кому и какой приз выдать в игре. Пишет бот
 help: Жалобы, баны, покупки: значок веток вверху → Создать · Reports, bans, purchases: threads icon → Create
 staff: Только для команды. Сюда приходят сводки бота и сообщения Discord

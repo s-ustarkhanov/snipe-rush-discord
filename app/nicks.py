@@ -10,10 +10,10 @@ from levels import _key
 from posts import Posts, utcnow
 
 OK, NO = "%E2%9C%85", "%E2%9D%93"   # ✅ и ❓
-MISS = ("Не нашёл такой ник в Roblox. Напиши только ник, без @ и других слов.\n"
-        "I can't find that Roblox username. Send just the username, without @ or other words.")
-ASK = ("напиши сюда свой ник в Roblox, одним словом: на него приходят призы.\n"
-       "Send your Roblox username here, one word: that's where prizes go.")
+MISS = ("I can't find that Roblox username. Send just the username, without @ or other words.\n"
+        "Не нашёл такой ник в Roblox. Напиши только ник, без @ и других слов.")
+ASK = ("send your Roblox username here, one word: that's where rewards go.\n"
+       "Напиши сюда свой ник в Roblox, одним словом: на него приходят награды.")
 
 
 def roblox_user(name: str) -> dict | None:

@@ -1,12 +1,12 @@
 color: 7DE3FF
 image: language.jpg
 === RU: 🌐 На каком языке тебе удобно?
-Здесь две папки: 🇷🇺 **РУССКИЙ** и 🇬🇧 **ENGLISH**. В каждой свой чат, новости и конкурсы.
+Здесь две папки: **ENGLISH** и **РУССКИЙ**. В каждой свой чат, новости и конкурсы.
 
 **Выбрать или сменить язык:** <id:customize>
-Отметь **Русский**, **English** или **Оба языка**. Менять можно сколько угодно раз.
+Нажми **English**, **Russian** или **Both** (оба). Менять можно сколько угодно раз.
 === EN: 🌐 Which language do you prefer?
-There are two folders: 🇷🇺 **РУССКИЙ** and 🇬🇧 **ENGLISH**. Each has its own chat, news and contests.
+There are two folders: **ENGLISH** and **РУССКИЙ** (Russian). Each has its own chat, news and contests.
 
 **Pick or change your language:** <id:customize>
-Choose **Русский**, **English** or **Both**. You can change it as often as you like.
+Choose **English**, **Russian** or **Both**. You can change it as often as you like.
