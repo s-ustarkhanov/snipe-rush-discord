@@ -1,0 +1,1 @@
+{"steps":[{"do":"setup"},{"do":"api","method":"GET","path":"/channels/{#clips.ru}/messages?limit=3"},{"do":"api","method":"GET","path":"/channels/{#clips.en}/messages?limit=3"}]}
