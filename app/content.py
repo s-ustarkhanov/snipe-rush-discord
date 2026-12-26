@@ -124,6 +124,7 @@ class Texts:
         """[(ключ сообщения, канал, Doc, закрепить, язык)] в том порядке, в каком они публикуются."""
         out = [("welcome", "start", Doc(self._common("welcome")), False, None),
                ("rules", "start", Doc(self._common("rules")), False, None),
+               ("language", "start", Doc(self._common("language")), False, None),
                ("nick", "nick", Doc(self._common("nick")), True, None)]
         about = [f[:-4] for f in sorted(os.listdir(self.st.dir)) if re.match(r"about-.*\.txt$", f)]
         for lang in self.st.langs:

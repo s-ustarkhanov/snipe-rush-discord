@@ -6,7 +6,8 @@ image: clips.jpg
 > дуэль 1v1, последний выстрел
 
 **Обязательные условия**
-• Чистый клип: без музыки, монтажа, эффектов и надписей.
+• **Без музыки.** Только звук игры.
+• **Без монтажа:** никаких эффектов и надписей.
 • Одним куском, без склеек, ускорения и пропуска кадров: так видно, что момент настоящий.
 • Клип снят тобой в {game}.
 • Файл не влезает? Вставь ссылку на видео.
@@ -19,7 +20,8 @@ We may reward good clips in the game. Write your Roblox username and add the cli
 > 1v1 duel, last shot
 
 **Must have**
-• A pure clip: no music, no editing, no effects, no text.
+• **No music.** Game sound only.
+• **No editing:** no effects, no text on screen.
 • One continuous take, no cuts, speed-ups or frame skips, so we can see the moment is real.
 • Recorded by you in {game}.
 • File too big? Paste a link to the video.

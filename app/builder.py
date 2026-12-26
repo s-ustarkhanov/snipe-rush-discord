@@ -504,7 +504,11 @@ class Builder:
                          if x[0][5:] in self.st.langs])
         for o, lang in zip(langs, self.st.langs):
             o["channel_ids"] = folder(lang)
-        prompts = [{"title": "Your language? · Твой язык?", "single_select": False, "required": True, "options": langs}]
+        if len(langs) == 2:   # отдельная кнопка понятнее, чем подсказка «можно отметить оба»
+            langs.append({"title": "Both · Оба языка", "description": "Both folders at once · Сразу обе папки", "emoji_name": "🌐",
+                          "role_ids": [i for o in langs for i in o["role_ids"]],
+                          "channel_ids": [i for o in langs for i in o["channel_ids"]]})
+        prompts = [{"title": "Your language? Change it any time · Твой язык? Потом можно сменить", "single_select": True, "required": True, "options": langs}]
         if ch.get("nick") in self.live:   # вписать текст в вопросе Discord не даёт, поэтому ответ ведёт в канал
             prompts.append({"title": "Your Roblox username? · Твой ник в Roblox?", "single_select": True, "options": [
                 {"title": t, "description": d, "emoji_name": e, "role_ids": [], "channel_ids": [ch["nick"]]} for t, d, e in (
@@ -531,7 +535,7 @@ class Builder:
         h = fingerprint(body)
         if self.state["once"].get("onboarding") == h:
             return
-        known = {p["title"] for p in prompts} | {"О чём тебе сообщать? · What should we ping you about?",
+        known = {p["title"] for p in prompts} | {"Your language? · Твой язык?", "О чём тебе сообщать? · What should we ping you about?",
                                                  "What do you want to hear about? · О чём тебе сообщать?",
                                                  "На чём играешь? · What do you play on?"}
         try:

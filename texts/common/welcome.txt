@@ -4,16 +4,14 @@ buttons: play
 === RU: 👋 Добро пожаловать в {game}!
 Снайперский шутер в Roblox, где один выстрел решает всё.
 
-**Выбери язык:** <id:customize>
-После этого появится папка 🇷🇺 РУССКИЙ со своим чатом, новостями и конкурсами. Можно выбрать оба языка или открыть вторую папку потом: <id:browse>
+**Выбери язык:** русский, английский или оба: <id:customize>
 
 **Напиши свой ник в Roblox:** {#nick}
 На него приходят награды в игре.
 === EN: 👋 Welcome to {game}!
 A Roblox sniper shooter where one shot decides everything.
 
-**Pick your language:** <id:customize>
-You'll get the 🇬🇧 ENGLISH folder with its own chat, news and contests. You can pick both or open the other folder later: <id:browse>
+**Pick your language:** Russian, English or both: <id:customize>
 
 **Send your Roblox username:** {#nick}
 That's where in-game rewards go.

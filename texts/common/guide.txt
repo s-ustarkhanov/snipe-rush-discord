@@ -16,8 +16,8 @@ image: guide.jpg
 **Роли за активность**
 Самых активных отмечаем ролями 🎯 Sharpshooter, 🔥 Ace и 🌟 Legend.
 
-**Открыть английскую папку:** <id:browse>
-**Режимы, устройство и сбор команды:** <id:customize>
+**Сменить язык или включить оба:** <id:customize>
+Там же режимы, устройство и сбор команды.
 === EN: 🧭 Where to go
 {#news} news and polls
 {#updates} what changed in the game
@@ -34,5 +34,5 @@ image: guide.jpg
 **Activity roles**
 The most active players get 🎯 Sharpshooter, 🔥 Ace and 🌟 Legend.
 
-**Open the Russian folder:** <id:browse>
-**Modes, device and squad calls:** <id:customize>
+**Change your language or turn on both:** <id:customize>
+Modes, device and squad calls are there too.
