@@ -60,13 +60,13 @@ ROLES = [  # ключ, название, цвет, отдельно в спис�
 
 TEXT, VOICE, CATEGORY, NEWS, FORUM = 0, 2, 4, 5, 15
 # Каналы каждой языковой папки: ключ, название по-русски, по-английски, тип, доступ, медленный режим в секундах.
-# lang-read видят только те, кто выбрал язык: иначе уведомление о новости пришло бы дважды, из обеих папок.
+# Новости выходят в обеих папках, но каждая зовёт только роль своего языка, поэтому вторая папка не мешает.
 PER_LANG = [
-    ("news", "📢новости", "📢news", NEWS, "lang-read", 0),
-    ("updates", "🛠️обновления", "🛠️updates", NEWS, "lang-read", 0),
+    ("news", "📢новости", "📢news", NEWS, "read", 0),
+    ("updates", "🛠️обновления", "🛠️updates", NEWS, "read", 0),
     ("about", "🎮об-игре", "🎮about", TEXT, "read", 0),
     ("links", "🔗ссылки", "🔗links", TEXT, "read", 0),
-    ("contests", "🏆конкурсы", "🏆contests", TEXT, "lang-read", 0),
+    ("contests", "🏆конкурсы", "🏆contests", TEXT, "read", 0),
     ("entries", "🏅работы", "🏅entries", FORUM, "open", 60),
     ("chat", "💬чат", "💬general", TEXT, "open", 3),
     ("lfg", "🎯поиск-команды", "🎯look-for-team", TEXT, "open", 120),
@@ -204,7 +204,7 @@ class Builder:
             self.state["roles"][key] = r["id"]
             self.save()
 
-    def overwrites(self, access, lang=None):
+    def overwrites(self, access):
         ev = {"id": self.gid, "type": 0, "allow": 0, "deny": 0}
         out = [ev]
         # Права самого бота прописаны в каналах, чтобы посты выходили и после снятия «Администратора».
@@ -215,13 +215,6 @@ class Builder:
         elif access == "ticket":
             ev["deny"] = bits("SEND_MESSAGES", "CREATE_PUBLIC_THREADS")
             ev["allow"] = bits("CREATE_PRIVATE_THREADS", "SEND_MESSAGES_IN_THREADS")
-        elif access == "lang-read":
-            ev["deny"] = bits("VIEW_CHANNEL", "SEND_MESSAGES", "SEND_MESSAGES_IN_THREADS", "CREATE_PUBLIC_THREADS",
-                              "CREATE_PRIVATE_THREADS")
-            for key in ("lang-" + lang, "dev", "mod"):
-                rid = self.state["roles"].get(key)
-                if rid in self.live_roles:
-                    out.append({"id": rid, "type": 0, "deny": 0, "allow": bits("VIEW_CHANNEL")})
         elif access == "staff":
             ev["deny"] = bits("VIEW_CHANNEL")
             for key in ("dev", "mod"):
@@ -254,7 +247,7 @@ class Builder:
                             "а потом запусти ещё раз: туда пойдут служебные сообщения.")
         if not c:
             topic = self.texts.fill(self.topics.get(key, ""), self.state, lang=lang or "ru")
-            body = {"name": name, "type": typ, "position": i, "permission_overwrites": self.overwrites(access, lang)}
+            body = {"name": name, "type": typ, "position": i, "permission_overwrites": self.overwrites(access)}
             pid = self.state["channels"].get(parent)
             if pid in self.live:
                 body["parent_id"] = pid
@@ -495,7 +488,7 @@ class Builder:
     # ------------------------------------------------------------ знакомство и приглашение
 
     def onboarding(self):
-        """Вопросы при входе: интересы, режимы, на чём играет и язык. Язык открывает свою папку, можно выбрать оба."""
+        """При входе только два вопроса: язык и ник в Roblox. Остальное ждёт в разделе «Каналы и роли»."""
         ch, ro = self.state["channels"], self.state["roles"]
         path = f"/guilds/{self.gid}/onboarding"
 
@@ -504,44 +497,42 @@ class Builder:
                     for k, t, d, e in rows if ro.get(k) in self.live_roles]
 
         def folder(lang):
-            return [ch[k] for k, _, t, p, a, _ in CHANNELS if p == f"cat.{lang}" and a in ("open", "read", "ticket")
-                    and ch.get(k) in self.live]
+            return [ch[k] for k, _, t, p, *_ in CHANNELS if p == f"cat.{lang}" and ch.get(k) in self.live]
 
-        langs = options([x for x in (("lang-ru", "Русский", "Вся русская папка: чат, новости, конкурсы", "🇷🇺"),
-                                     ("lang-en", "English", "The English folder: chat, news, contests", "🇬🇧"))
+        langs = options([x for x in (("lang-ru", "Русский", "Чат, новости и конкурсы на русском", "🇷🇺"),
+                                     ("lang-en", "English", "Chat, news and contests in English", "🇬🇧"))
                          if x[0][5:] in self.st.langs])
         for o, lang in zip(langs, self.st.langs):
             o["channel_ids"] = folder(lang)
-        prompts = [
-            {"title": "What do you want to hear about? · О чём тебе сообщать?", "single_select": False,
-             "options": options((("news", "News · Новости игры", "Updates and polls · Обновления и опросы", "🔔"),
-                                 ("events", "Contests · Конкурсы", "Prizes and voting · Призы и голосования", "🏆"),
-                                 ("play", "Team up · Зовите играть", "When people build a squad · Когда собирают команду",
-                                  "🎮")))},
-            {"title": "Which modes do you like? · Какие режимы любишь?", "single_select": False,
-             "options": options((("m-ffa", "FFA & Gun Game", "Every sniper for themselves · Каждый сам за себя", "🔫"),
-                                 ("m-duel", "Duels · Дуэли", "1v1, 2v2, 3v3", "⚔️"),
-                                 ("m-team", "Team 5v5 · Командный бой", "First to 60 kills · До 60 убийств", "👥"),
-                                 ("m-flag", "Capture the Flag · Захват флага", "Three flags to win · Три флага", "🚩")))},
-            {"title": "Your language? · Твой язык?", "single_select": False, "required": True, "options": langs}]
+        prompts = [{"title": "Your language? · Твой язык?", "single_select": False, "required": True, "options": langs}]
         if ch.get("nick") in self.live:   # вписать текст в вопросе Discord не даёт, поэтому ответ ведёт в канал
             prompts.append({"title": "Your Roblox username? · Твой ник в Roblox?", "single_select": True, "options": [
                 {"title": t, "description": d, "emoji_name": e, "role_ids": [], "channel_ids": [ch["nick"]]} for t, d, e in (
                     ("I'll type it now · Напишу сейчас", "Send it in #roblox-nick · Канал #roblox-nick", "✍️"),
-                    ("Later · Позже", "Prizes need it · Без ника приз не выдать", "⏰"))]})
-        # При входе Discord разрешает четыре вопроса, пятый остаётся в разделе «Каналы и роли».
-        prompts.append({"title": "What do you play on? · На чём играешь?", "single_select": True, "in_onboarding": False,
+                    ("Later · Позже", "You can add it any day · Добавишь в любой день", "⏰"))]})
+        prompts += [
+            {"title": "Team up? · Звать тебя играть?", "single_select": False, "in_onboarding": False,
+             "options": options((("play", "Call me to play · Зовите играть",
+                                  "When people build a squad · Когда собирают команду", "🎮"),))},
+            {"title": "Which modes do you like? · Какие режимы любишь?", "single_select": False, "in_onboarding": False,
+             "options": options((("m-ffa", "FFA & Gun Game", "Every sniper for themselves · Каждый сам за себя", "🔫"),
+                                 ("m-duel", "Duels · Дуэли", "1v1, 2v2, 3v3", "⚔️"),
+                                 ("m-team", "Team 5v5 · Командный бой", "First to 60 kills · До 60 убийств", "👥"),
+                                 ("m-flag", "Capture the Flag · Захват флага", "Three flags to win · Три флага", "🚩")))},
+            {"title": "What do you play on? · На чём играешь?", "single_select": True, "in_onboarding": False,
              "options": options((("mobile", "Mobile · Телефон", None, "📱"), ("pc", "PC · Компьютер", None, "💻"),
-                                 ("console", "Console · Консоль", None, "🕹️")))})
+                                 ("console", "Console · Консоль", None, "🕹️")))}]
         prompts = [{"required": False, "in_onboarding": True, **p, "id": str(i), "type": 0}
                    for i, p in enumerate(p for p in prompts if p["options"])]
-        # Папки языков попадают к человеку через ответ, а сразу все видят только канал start.
+        # Папки языков попадают к человеку через ответ, а сразу все видят только start и канал для ников.
+        # Вторая папка не пропадает: её можно открыть в «Обзоре каналов».
         body = {"enabled": True, "mode": 1, "default_channel_ids": [ch[k] for k in ("start", "nick") if ch.get(k) in self.live],
                 "prompts": prompts}
         h = fingerprint(body)
         if self.state["once"].get("onboarding") == h:
             return
         known = {p["title"] for p in prompts} | {"О чём тебе сообщать? · What should we ping you about?",
+                                                 "What do you want to hear about? · О чём тебе сообщать?",
                                                  "На чём играешь? · What do you play on?"}
         try:
             now = self.api.get(path)
@@ -549,7 +540,7 @@ class Builder:
                 self.say("  • вопросы новичкам настроены вручную, не трогаю")
                 return
             self.api.put(path, body, REASON)
-            self.say("  + вопросы новичкам: интересы, режимы, язык и ник")
+            self.say("  + вопросы новичкам: язык и ник")
             self.state["once"]["onboarding"] = h
             self.save()
         except ApiError as e:

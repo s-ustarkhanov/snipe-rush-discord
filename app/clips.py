@@ -7,11 +7,11 @@ import urllib.parse
 
 from content import Doc, TextError
 from discord_api import ApiError
-from nicks import owe
+from nicks import find, owe
 from posts import Posts, created, utcnow
 
 WEEK = dt.timedelta(days=7)
-VIDEO = re.compile(r"\.(mp4|mov|webm|mkv|gif|png|jpe?g|webp)$", re.I)
+VIDEO = re.compile(r"\.(mp4|mov|webm|mkv|gif)$", re.I)
 
 
 def top(p: Posts, now=None, days=7) -> list:
@@ -24,11 +24,11 @@ def top(p: Posts, now=None, days=7) -> list:
             for m in page:
                 if now - created(m["id"]) > dt.timedelta(days=days) or m["author"].get("bot") or m.get("type", 0) not in (0, 19):
                     continue
-                clip = m.get("embeds") or any(VIDEO.search(a.get("filename", "")) for a in m.get("attachments") or [])
+                clip = any(e.get("video") for e in m.get("embeds") or []) or any(VIDEO.search(a.get("filename", "")) for a in m.get("attachments") or [])
                 likes = sum(r["count"] for r in m.get("reactions") or [])
                 if clip and likes:
                     rows.append({"user": m["author"]["id"], "name": m["author"].get("username", "?"), "votes": likes,
-                                 "lang": lang, "channel": cid, "id": m["id"],
+                                 "lang": lang, "channel": cid, "id": m["id"], "text": m.get("content", ""),
                                  "emoji": [_code(r["emoji"]) for r in m["reactions"]]})
             if len(page) < 100 or now - created(page[-1]["id"]) > dt.timedelta(days=days):
                 break
@@ -47,8 +47,13 @@ def _code(e) -> str:
     return urllib.parse.quote(f"{e['name']}:{e['id']}" if e.get("id") else e["name"])
 
 
+def _nick(p: Posts, r: dict) -> str:
+    nick = find(p, r["user"], r.get("text", ""))
+    return f"ник **{nick['name']}**" if nick else "ника нет"
+
+
 def listing(p: Posts, rows: list) -> str:
-    return "\n".join(f"{i}. 👍 {r['votes']} · <@{r['user']}> · {p.url(r['channel'], r)}" for i, r in enumerate(rows[:5], 1))
+    return "\n".join(f"{i}. 👍 {r['votes']} · <@{r['user']}> · {_nick(p, r)} · {p.url(r['channel'], r)}" for i, r in enumerate(rows[:5], 1))
 
 
 def weekly(p: Posts, now=None) -> bool:
@@ -77,6 +82,7 @@ def reward(p: Posts, r: dict, prize: str, prize_en: str) -> tuple:
         msg["content"] = (msg.get("content", "") + f" <@{r['user']}>").strip()
         msg["allowed_mentions"] = dict(roles=msg["allowed_mentions"].get("roles", []), users=[r["user"]])
         urls.append(p.url(cid, p.b.send(cid, msg, salt=r["id"])))
+    find(p, r["user"], r.get("text", ""))
     ro, given = p.state["roles"], []
     old = p.state.get("clip_holder")
     if old and old != r["user"] and ro.get("clip"):

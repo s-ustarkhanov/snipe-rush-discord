@@ -9,7 +9,7 @@ image: contest.jpg
 **Правила.** Участие бесплатное, покупать ничего не нужно. Работа должна быть твоей. Накрутка голосов и вторые аккаунты: дисквалификация. Последнее слово за командой игры.
 Discord и Roblox конкурсы не проводят и за них не отвечают.
 
-Чтобы не пропустить, возьми роль {@events} в разделе **Каналы и роли**.
+О новом конкурсе придёт уведомление.
 === EN: 🏆 How contests work
 1. A post appears here: what to do, the deadline and the prize.
 2. Bring your entry to {#entries}, one post per person.
@@ -19,4 +19,4 @@ Discord и Roblox конкурсы не проводят и за них не о�
 **Rules.** Free to enter, nothing to buy. Your entry must be your own work. Fake votes and alt accounts get you disqualified. The team has the final say.
 Discord and Roblox don't run or sponsor these contests.
 
-Don't miss out: get the {@events} role in **Channels & Roles**.
+You'll get a ping when a new contest starts.

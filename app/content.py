@@ -199,7 +199,10 @@ class Texts:
         ping = doc.meta.get("ping", "no").lower()
         if ping not in ("no", "news", "play", "events", "all"):
             raise TextError(f"В файле {doc.name}.txt строка ping: может быть no, news, play, events или all")
-        rid = state.get("roles", {}).get(ping)
+        # О новостях и конкурсах узнают все по умолчанию: каждая папка зовёт роль своего языка.
+        both = "POLL" in doc.sections or {"RU", "EN"} <= set(doc.sections)
+        by_lang = lang and (ping in ("news", "events") or ping == "all" and both and len(self.st.langs) > 1)
+        rid = state.get("roles", {}).get(f"lang-{lang}" if by_lang else ping)
         if rid:
             msg["content"] = f"<@&{rid}>"
             msg["allowed_mentions"] = {"roles": [rid]}
@@ -283,8 +286,8 @@ class Texts:
                 body = re.sub(r"^hours:.*\n", "", body)
             label = {"RU": "по-русски", "EN": "по-английски", "POLL": "опрос"}.get(kind, kind)
             out.append(f"[{label}] {self.fill(title, state, now, True, extra)}\n{self.fill(body, state, now, True, extra).strip()}")
-        ping = {"news": "роль «Новости» получит уведомление", "play": "роль «Играть» получит уведомление",
-                "events": "роль «Конкурсы» получит уведомление"}
+        ping = {"news": "все, кто выбрал язык поста", "play": "роль «Играть» получит уведомление",
+                "events": "все, кто выбрал язык поста"}
         if doc.meta.get("image"):
             out.insert(0, f"[картинка: {doc.meta['image']}]")
         out.append("Уведомление: " + ping.get(doc.meta.get("ping", "no").lower(), "никого не зовём"))

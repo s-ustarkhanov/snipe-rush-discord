@@ -137,7 +137,7 @@ class Runner:
             if parent and c.get("parent_id") != ids.get(parent):
                 body["parent_id"] = ids[parent]
             if key not in ("cat-staff", "staff", "modlog"):
-                want = b.overwrites(access, lang)
+                want = b.overwrites(access)
                 have = {(o["id"], o["type"], str(o["allow"]), str(o["deny"])) for o in c.get("permission_overwrites", [])}
                 if {(o["id"], o["type"], o["allow"], o["deny"]) for o in want} != have:
                     body["permission_overwrites"] = want

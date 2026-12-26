@@ -7,7 +7,7 @@ entries: **Сюда приносят работы на конкурс.** Одн�
 art: Рисунки, мемы, монтаж · Art, memes, edits
 about: Как играть, режимы, частые вопросы · How to play, modes, FAQ
 chat: Общение на русском ‖ Chat in English
-clips: Скриншоты и клипы из игры · Screenshots and clips
+clips: Чистый клип без музыки и монтажа. Подпиши: Ник: ТвойНик ‖ Pure clips only: no music, no editing. Add: Nick: YourName
 nick: Твой ник в Roblox, одним словом · Your Roblox username, one word
 prizes: Кому и какой приз выдать в игре. Пишет бот
 help: Жалобы, баны, покупки: значок веток вверху → Создать · Reports, bans, purchases: threads icon → Create

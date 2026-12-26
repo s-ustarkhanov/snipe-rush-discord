@@ -5,14 +5,14 @@ image: contest.jpg
 === RU: 🎯 Конкурс: лучший выстрел
 Сними свой самый красивый момент: на лету с крюка, ножом в последнюю секунду, один против пятерых.
 
-**Как участвовать:** выложи клип до минуты в {#entries} с меткой «Клип» и подпиши режим и карту.
+**Как участвовать:** выложи клип до минуты в {#entries} с меткой «Клип» и подпиши свой ник в Roblox. Без музыки и монтажа.
 **Голосование:** реакция 👍 на работе.
 **Приз:** {prize}
 **Принимаем до:** {deadline}
 === EN: 🎯 Contest: best shot
 Record your best moment: mid-air off the hook, a last-second knife, one against five.
 
-**How to enter:** post a clip under a minute in {#entries} with the Clip tag. Add the mode and map.
+**How to enter:** post a clip under a minute in {#entries} with the Clip tag. Add your Roblox username. No music, no editing.
 **Voting:** 👍 on the entry.
 **Prize:** {prize_en}
 **Open until:** {deadline}

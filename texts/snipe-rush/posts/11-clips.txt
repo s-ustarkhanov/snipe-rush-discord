@@ -6,8 +6,8 @@ image: clips.jpg
 === RU: 📸 Покажи свой лучший выстрел
 Кидай в {#clips} момент, которым гордишься: снял врага в воздухе, отыграл дуэль с 0:4, влетел с ножом через полкарты.
 
-Пишите рядом режим и карту, чтобы другие могли повторить.
+Нужен чистый клип: без музыки и монтажа, смонтируем сами. Подпиши свой ник в Roblox, за хорошие клипы можем наградить в игре.
 === EN: 📸 Show us your best shot
 Drop the moment you're proud of in {#clips}: a mid-air kill, a duel comeback from 0:4, a knife run across half the map.
 
-Add the mode and map so others can try it too.
+Pure clips only: no music, no editing, we'll edit them ourselves. Add your Roblox username, we may reward good clips in the game.

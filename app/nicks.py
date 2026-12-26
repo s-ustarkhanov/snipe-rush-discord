@@ -26,6 +26,23 @@ def roblox_user(name: str) -> dict | None:
     return {"id": found[0]["id"], "name": found[0]["name"]} if found else None
 
 
+NICK = re.compile(r"(?<![а-яёa-z])(?:ник|nick(?:name)?|username)\W{1,20}?@?(\w{3,20})(?!\w)", re.A | re.I)
+
+
+def find(p: Posts, uid: str, text: str = "") -> dict | None:
+    """Ник человека: из подписи к клипу («Ник: Vasya») или тот, что он написал раньше."""
+    nicks, k, g = p.state.setdefault("nicks", {}), _key(p, uid), NICK.search(text)
+    if g and g[1].lower() != nicks.get(k, {}).get("name", "").lower():
+        try:
+            nick = roblox_user(g[1])
+        except (OSError, ValueError, KeyError):
+            nick = None   # Roblox не ответил: останется прежний ник
+        if nick:
+            nicks[k] = nick
+            p.b.save()
+    return nicks.get(k)
+
+
 def _say(p: Posts, owed: dict, nick: dict):
     p._tell(f"🎁 Выдай приз в игре: ник **{nick['name']}** (id {nick['id']}), {owed['prize']}. За что: {owed['why']}.", "prizes")
 

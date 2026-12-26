@@ -1,10 +1,26 @@
 color: B07CFF
 image: clips.jpg
-=== RU: 📸 Скриншоты и клипы
-Лучший клип недели получает роль 🎬 Clip of the Week и приз от разработчика. Голос: любая реакция.
-Кидай сюда смешные моменты, победы в последнюю секунду и странные падения.
-Если на картинке виден чужой ник или чат, лучше его закрасить.
-=== EN: 📸 Screenshots and clips
-The best clip of the week gets the 🎬 role and a prize from the developer. Any reaction is a vote.
-Share funny moments, last-second wins and weird falls.
-If someone else's name or chat is visible, please blur it.
+=== RU: 📸 Скинь свой лучший момент
+За хорошие клипы можем наградить тебя в игре. Напиши свой ник в Roblox и вставь клип:
+> Ник: ТвойНик
+> дуэль 1v1, последний выстрел
+
+**Обязательные условия**
+• Чистый клип: без музыки, монтажа, эффектов и надписей. Смонтируем сами.
+• Клип снят тобой в {game}.
+• Файл не влезает? Вставь ссылку на видео.
+
+Выкладывая клип, ты разрешаешь нам смонтировать его и показать в роликах об игре.
+Нравится чужой момент? Поставь реакцию, так мы быстрее его заметим.
+=== EN: 📸 Drop your best moment
+We may reward good clips in the game. Write your Roblox username and add the clip:
+> Nick: YourName
+> 1v1 duel, last shot
+
+**Must have**
+• A pure clip: no music, no editing, no effects, no text. We'll edit it ourselves.
+• Recorded by you in {game}.
+• File too big? Paste a link to the video.
+
+By posting a clip you let us edit it and show it in videos about the game.
+Like someone's moment? React to it so we notice it sooner.

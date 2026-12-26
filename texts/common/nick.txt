@@ -1,9 +1,9 @@
 color: 7DE3FF
 === RU: 🏷️ Твой ник в Roblox
-Напиши сюда свой **ник в Roblox**, одним словом и без @. Бот поставит ✅, и если ты выиграешь конкурс или клип недели, приз придёт на этот ник.
+Напиши сюда свой **ник в Roblox**, одним словом и без @. Бот поставит ✅, и если мы решим тебя наградить, награда придёт в игре на этот ник.
 
 Сменился ник? Просто напиши новый. Пароль и код из почты никому не нужны: кто их просит, тот обманщик.
 === EN: 🏷️ Your Roblox username
-Send your **Roblox username** here, one word, no @. The bot adds ✅, and if you win a contest or the clip of the week, the prize goes to that account.
+Send your **Roblox username** here, one word, no @. The bot adds ✅, and if we decide to reward you, it goes to that account in the game.
 
 Changed your name? Just send the new one. Nobody needs your password or email code: anyone asking for them is a scammer.
