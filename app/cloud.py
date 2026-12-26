@@ -136,12 +136,12 @@ class Runner:
             body = {} if key in s.get("keep_names", []) or c["name"] == name else {"name": name}
             if parent and c.get("parent_id") != ids.get(parent):
                 body["parent_id"] = ids[parent]
-            if key not in ("cat-staff", "staff", "modlog"):
+            if key not in ("cat-staff", "staff", "prizes", "modlog"):
                 want = b.overwrites(access)
                 have = {(o["id"], o["type"], str(o["allow"]), str(o["deny"])) for o in c.get("permission_overwrites", [])}
                 if {(o["id"], o["type"], o["allow"], o["deny"]) for o in want} != have:
                     body["permission_overwrites"] = want
-                topic = b.texts.fill(b.topics.get(key, ""), b.state, lang=lang or "ru")
+                topic = b.texts.fill(b.topics.get(key, ""), b.state, lang=lang or b.st.langs[0])
                 if typ not in (CATEGORY, VOICE) and topic and (c.get("topic") or "") != topic:
                     body["topic"] = topic
             if key in TAGS and c["type"] == FORUM:

@@ -85,12 +85,14 @@ CHANNELS = [
 ]
 for _n, _lang, _title in ((2, "en", "ENGLISH"), (1, "ru", "РУССКИЙ")):   # английский основной
     CHANNELS.append((f"cat.{_lang}", _title, CATEGORY, None, "open", 0))
+    if _lang == "ru":   # общий start только на английском, русское приветствие живёт в своей папке
+        CHANNELS.append(("start.ru", "👋старт", TEXT, "cat.ru", "read", 0))
     CHANNELS += [(f"{c[0]}.{_lang}", c[_n], c[3], f"cat.{_lang}", c[4], c[5]) for c in PER_LANG]
 CHANNELS += [
     ("cat-staff", "🔒 STAFF", CATEGORY, None, "staff", 0),
-    ("staff", "🔒-команда-staff", TEXT, "cat-staff", "staff", 0),
-    ("prizes", "🎁-призы-prizes", TEXT, "cat-staff", "staff", 0),
-    ("modlog", "🚨-автомод-log", TEXT, "cat-staff", "staff", 0),
+    ("staff", "🔒staff", TEXT, "cat-staff", "staff", 0),
+    ("prizes", "🎁prizes", TEXT, "cat-staff", "staff", 0),
+    ("modlog", "🚨automod-log", TEXT, "cat-staff", "staff", 0),
 ]
 _TAGS = {  # по-русски, по-английски, эмодзи, ставит только команда
     "entries": [("Клип", "Clip", "🎬", False), ("Арт", "Art", "🎨", False), ("Карта", "Map", "🗺️", False),
@@ -227,7 +229,7 @@ class Builder:
     def channel(self, key):
         i, (_, name, typ, parent, access, slow) = next((i, c) for i, c in enumerate(CHANNELS) if c[0] == key)
         lang = key.partition(".")[2]
-        if lang and lang not in self.st.langs or key.startswith("voice.") and not self.st.voice:
+        if lang and lang not in self.st.langs or key == "start.ru" and not self.st.english or key.startswith("voice.") and not self.st.voice:
             return
         cid = self.state["channels"].get(key)
         if cid in self.live:
@@ -246,7 +248,7 @@ class Builder:
             raise TextError(f"На сервере уже есть канал «{name}», и его видят все. Переименуй его или закрой, "
                             "а потом запусти ещё раз: туда пойдут служебные сообщения.")
         if not c:
-            topic = self.texts.fill(self.topics.get(key, ""), self.state, lang=lang or "ru")
+            topic = self.texts.fill(self.topics.get(key, ""), self.state, lang=lang or self.st.langs[0])
             body = {"name": name, "type": typ, "position": i, "permission_overwrites": self.overwrites(access)}
             pid = self.state["channels"].get(parent)
             if pid in self.live:

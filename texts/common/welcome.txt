@@ -4,14 +4,12 @@ buttons: play
 === RU: 👋 Добро пожаловать в {game}!
 Снайперский шутер в Roblox, где один выстрел решает всё.
 
-**Выбери язык:** английский, русский или оба: <id:customize>
+**Сменить язык или взять оба:** <id:customize>
 
 **Напиши свой ник в Roblox:** {#nick}
-На него приходят награды в игре.
+Одним словом, без @. На него приходят награды в игре.
 === EN: 👋 Welcome to {game}!
 A Roblox sniper shooter where one shot decides everything.
-
-**Pick your language:** English, Russian or both: <id:customize>
 
 **Send your Roblox username:** {#nick}
 That's where in-game rewards go.

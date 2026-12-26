@@ -6,14 +6,25 @@ import json
 import re
 import urllib.request
 
+from discord_api import ApiError
 from levels import _key
 from posts import Posts, utcnow
 
 OK, NO = "%E2%9C%85", "%E2%9D%93"   # ✅ и ❓
-MISS = ("I can't find that Roblox username. Send just the username, without @ or other words.\n"
-        "Не нашёл такой ник в Roblox. Напиши только ник, без @ и других слов.")
-ASK = ("send your Roblox username here, one word: that's where rewards go.\n"
-       "Напиши сюда свой ник в Roblox, одним словом: на него приходят награды.")
+MISS = {"en": "I can't find that Roblox username. Send just the username, without @ or other words.",
+        "ru": "Не нашёл такой ник в Roblox. Напиши только ник, без @ и других слов."}
+ASK = {"en": "send your Roblox username here, one word: that's where rewards go.",
+       "ru": "напиши сюда свой ник в Roblox, одним словом: на него приходят награды."}
+
+
+def _lang(p: Posts, uid: str) -> str:
+    """Кто выбрал только русский, с тем бот говорит по-русски, со всеми остальными по-английски."""
+    try:
+        has = p.api.get(f"/guilds/{p.b.gid}/members/{uid}")["roles"]
+    except ApiError:
+        return "en"   # человек уже вышел
+    ro = p.state["roles"]
+    return "ru" if ro.get("lang-ru") in has and ro.get("lang-en") not in has else "en"
 
 
 def roblox_user(name: str) -> dict | None:
@@ -86,7 +97,7 @@ def run(p: Posts, now=None) -> int:
                     _say(p, row, nick)
             else:
                 p.api.post(f"/channels/{cid}/messages", {
-                    "content": MISS, "message_reference": {"message_id": m["id"], "fail_if_not_exists": False},
+                    "content": MISS[_lang(p, m["author"]["id"])], "message_reference": {"message_id": m["id"], "fail_if_not_exists": False},
                     "allowed_mentions": {"parse": [], "replied_user": True}})
         p.state["nick_seen"] = m["id"]
         p.b.save()
@@ -108,5 +119,9 @@ def remind(p: Posts, cid: str, now):
         p.state["join_after"] = last
         p.b.save()
         if late and not p.state.get("intent_told"):
-            p.api.post(f"/channels/{cid}/messages", {"content": " ".join(f"<@{u}>" for u in late[:50]) + " " + ASK,
-                                                     "allowed_mentions": {"users": late[:50]}})
+            by = {}
+            for u in late[:50]:
+                by.setdefault(_lang(p, u), []).append(u)
+            for lang, users in by.items():
+                p.api.post(f"/channels/{cid}/messages", {"content": " ".join(f"<@{u}>" for u in users) + " " + ASK[lang],
+                                                         "allowed_mentions": {"users": users}})

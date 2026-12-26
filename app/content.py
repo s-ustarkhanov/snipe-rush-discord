@@ -11,7 +11,7 @@ import re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEXTS = os.path.join(ROOT, "texts")
 FOOTER = {"ru": "Автоматическое сообщение бота", "en": "Automated message",
-          None: "Automated message · Автоматическое сообщение бота"}
+          None: "Автоматическое сообщение бота"}   # None: служебные каналы
 
 
 class TextError(Exception):
@@ -115,17 +115,21 @@ class Texts:
                     # «русский ‖ английский»; одно короткое «русский · английский» тоже понимаем
                     mark = "‖" if "‖" in v else " · " if v.count(" · ") == 1 else None
                     ru, en = v.split(mark) if mark else (v, v)
-                    out[k.strip()] = ru.strip().replace("⏎", "\n")
+                    out[k.strip()] = (en if self.st.langs[0] == "en" else ru).strip().replace("⏎", "\n")
                     for lang, x in (("ru", ru), ("en", en)):
                         out[f"{k.strip()}.{lang}"] = x.strip().replace("⏎", "\n")
         return out
 
     def info(self) -> list:
         """[(ключ сообщения, канал, Doc, закрепить, язык)] в том порядке, в каком они публикуются."""
-        out = [("welcome", "start", Doc(self._common("welcome")), False, None),
-               ("rules", "start", Doc(self._common("rules")), False, None),
-               ("language", "start", Doc(self._common("language")), False, None),
-               ("nick", "nick", Doc(self._common("nick")), True, None)]
+        main = self.st.langs[0]   # каждый пост на одном языке: общие каналы на основном, остальное в своей папке
+        out = [("welcome", "start", Doc(self._common("welcome")), False, main),
+               ("rules", "start", Doc(self._common("rules")), False, main),
+               ("nick", "nick", Doc(self._common("nick")), True, main)]
+        if len(self.st.langs) > 1:
+            out.insert(2, ("language", "start", Doc(self._common("language")), False, main))
+            out += [("welcome.ru", "start.ru", Doc(self._common("welcome")), False, "ru"),
+                    ("rules.ru", "start.ru", Doc(self._common("rules")), False, "ru")]
         about = [f[:-4] for f in sorted(os.listdir(self.st.dir)) if re.match(r"about-.*\.txt$", f)]
         for lang in self.st.langs:
             rows = [("links", "links", False)] if self.st.links else []
@@ -195,7 +199,7 @@ class Texts:
         return t + dt.timedelta(days=7) if t - now < dt.timedelta(hours=3) else t
 
     def message(self, doc: Doc, state: dict, now=None, extra=None, lang=None) -> dict:
-        """lang: только этот язык, для каналов языковых папок. Без него в одном сообщении оба, для start."""
+        """lang: только этот язык, для каналов языковых папок. Без него всё, что есть в файле: так устроены служебные каналы."""
         msg = {"allowed_mentions": {"parse": []}}
         ping = doc.meta.get("ping", "no").lower()
         if ping not in ("no", "news", "play", "events", "all"):
@@ -265,8 +269,6 @@ class Texts:
         if lang:
             buttons = [(n.split(" · ")[0] if lang == "ru" or " · " not in n else n.split(" ")[0] + " " + n.split(" · ")[1], u)
                        for n, u in buttons]
-        elif self.st.english:
-            buttons = [(re.sub(r"^(\S+) (.+) · (.+)$", r"\1 \3 · \2", n), u) for n, u in buttons]
         rows = [{"type": 1, "components": [{"type": 2, "style": 5, "label": n, "url": u} for n, u in buttons[i:i + 5]]}
                 for i in range(0, len(buttons), 5)]
         if rows:
