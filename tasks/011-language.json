@@ -1,0 +1,1 @@
+{"steps":[{"do":"setup"},{"do":"api","method":"GET","path":"/guilds/{guild}/onboarding"},{"do":"api","method":"GET","path":"/channels/{#start}/messages?limit=5"},{"do":"api","method":"GET","path":"/channels/{#clips.ru}/messages?limit=2"}]}
