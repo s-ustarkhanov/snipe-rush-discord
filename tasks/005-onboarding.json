@@ -1,0 +1,1 @@
+{"steps":[{"do":"setup"},{"do":"api","method":"GET","path":"/guilds/{guild}/onboarding"},{"do":"api","method":"GET","path":"/guilds/{guild}/channels"},{"do":"api","method":"GET","path":"/channels/{#prizes}/messages?limit=5"},{"do":"api","method":"GET","path":"/channels/{#nick}/messages?limit=5"}]}
