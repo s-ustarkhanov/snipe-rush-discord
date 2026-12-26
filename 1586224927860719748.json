@@ -66,7 +66,7 @@
   "welcome": {
    "id": "1586225499883962530",
    "channel": "1586225276444999721",
-   "hash": "d968603cff7d00f1cc67",
+   "hash": "d7ac2b16ee4a8f9b5b59",
    "pinned": false
   },
   "rules": {
@@ -84,7 +84,7 @@
   "guide.ru": {
    "id": "1586425477365760063",
    "channel": "1586425228978815090",
-   "hash": "bedafd5d1a55dee13de4",
+   "hash": "33414207ac3db204b9f1",
    "pinned": null
   },
   "about-1-game.ru": {
@@ -114,7 +114,7 @@
   "clips.ru": {
    "id": "1586225530133291020",
    "channel": "1586225297618112542",
-   "hash": "0346d2254e8dcce0cedc",
+   "hash": "8952a7d8327e6089f319",
    "pinned": true
   },
   "art.ru": {
@@ -126,7 +126,7 @@
   "contests.ru": {
    "id": "1586233453224005665",
    "channel": "1586233358327873566",
-   "hash": "4fa5c0f6258334bc5d42",
+   "hash": "44e4a226b3fc373d8059",
    "pinned": true
   },
   "help.ru": {
@@ -144,7 +144,7 @@
   "guide.en": {
    "id": "1586425521670197310",
    "channel": "1586225487191998566",
-   "hash": "2db9344c3ba2cef6978c",
+   "hash": "ab6b353b8836d697ed12",
    "pinned": null
   },
   "about-1-game.en": {
@@ -174,7 +174,7 @@
   "clips.en": {
    "id": "1586425541827895368",
    "channel": "1586425244816769288",
-   "hash": "00aae502a04940997773",
+   "hash": "fd15d2726055790c8465",
    "pinned": true
   },
   "art.en": {
@@ -186,7 +186,7 @@
   "contests.en": {
    "id": "1586425551718187172",
    "channel": "1586425242400587876",
-   "hash": "56f4735c1131462a928d",
+   "hash": "6a6aa48d7be0e66b77f9",
    "pinned": true
   },
   "help.en": {
@@ -204,7 +204,7 @@
   "nick": {
    "id": "1586425508550148128",
    "channel": "1586425233802264628",
-   "hash": "0cb3a8b3b472db870a32",
+   "hash": "a6468bae534bbf25d1e5",
    "pinned": true
   },
   "prizes": {
@@ -235,7 +235,7 @@
  "once": {
   "safety": true,
   "owner": true,
-  "onboarding": "307190223f49dd3c61e4"
+  "onboarding": "2600624384fe6e8e1cf5"
  },
  "posts": {},
  "bot": "1586223829498470596",
@@ -275,5 +275,5 @@
   "e0edfda8eb4bcbdd": 1,
   "c5652d13da25c569": 1
  },
- "nick_seen": "1586425510769197077"
+ "nick_seen": "1586428404897550411"
 }
