@@ -1,0 +1,13 @@
+day: 22
+time: 18:00
+ping: no
+color: FFD84D
+image: one-shot.jpg
+=== RU: 👑 Как попасть в топ месяца
+Больше всех убийств за месяц, и **50 000 монет** твои. Считаются убийства, поэтому выбирай режим, где попадаешь чаще всего, и карты, которые знаешь.
+
+Твой рекорд за одну игру? Скриншот в {#clips}.
+=== EN: 👑 How to top the month
+Get the most kills in a month and **50,000 coins** are yours. Kills are what counts, so pick the mode where you hit the most and maps you know.
+
+What's your record in one game? Screenshot it in {#clips}.

@@ -1,0 +1,12 @@
+day: 25
+time: 18:00
+ping: news
+=== POLL: Чего игре не хватает больше всего? · What does the game need most?
+hours: 168
+🗺️ Новые карты · New maps
+🎮 Новый режим · A new mode
+🔫 Новые винтовки · New rifles
+🎨 Скины · Skins
+📱 Удобнее на телефоне · Better on phones
+⚖️ Баланс · Balance
+🐞 Сначала баги · Bug fixes first

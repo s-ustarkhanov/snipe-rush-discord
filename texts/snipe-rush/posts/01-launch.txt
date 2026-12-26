@@ -1,0 +1,17 @@
+ping: news
+color: E25428
+image: launch.jpg
+buttons: play
+needs_link: yes
+=== RU: 🪝 {game} открыт!
+Снайперский шутер, где один выстрел решает всё. Летишь на крюке, скользишь, снимаешь врага в воздухе. Без перезарядки.
+
+Шесть режимов: каждый сам за себя, Gun Game, дуэли, командный бой, захват флага и тир. И 16 карт.
+
+Нашёл баг? Напиши в {#bugs}. Нужна команда? {#lfg}. Управление лежит в {#about}, а конкурсы будут в {#contests}.
+=== EN: 🪝 {game} is live!
+A sniper shooter where one shot decides everything. Fly on your hook, slide and take enemies down mid-air. No reloading.
+
+Six modes: free-for-all, Gun Game, duels, team fight, capture the flag and a shooting range. Plus 16 maps.
+
+Found a bug? Post it in {#bugs}. Need a team? {#lfg}. Controls are in {#about}, contests will be in {#contests}.

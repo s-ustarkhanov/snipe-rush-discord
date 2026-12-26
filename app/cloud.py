@@ -1,0 +1,174 @@
+"""Запуск в GitHub Actions: выполняет задачи из папки tasks, команды из Discord и посты по плану.
+
+Токен берётся из секрета DISCORD_TOKEN. Память лежит в отдельной ветке state, туда же пишется отчёт о каждой задаче."""
+from __future__ import annotations
+
+import base64
+import datetime as dt
+import json
+import os
+import re
+import sys
+
+import discord_api as da
+import posts as ps
+import store
+from builder import Builder
+from commands import Commands
+from content import ROOT, Settings, TextError
+
+TASKS = os.path.join(ROOT, "tasks")
+
+
+def report(name: str, data: dict):
+    folder = os.path.join(store.DIR, "reports")
+    os.makedirs(folder, exist_ok=True)
+    data = dict(data, at=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"))
+    with open(os.path.join(folder, name + ".json"), "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+    print(f"{name}: {data.get('status', data.get('error', 'ok'))}")
+
+
+def pending() -> list:
+    done = set(store.read("tasks_done").get("ids", []))
+    files = sorted(f for f in (os.listdir(TASKS) if os.path.isdir(TASKS) else []) if f.endswith(".json"))
+    return [f[:-5] for f in files if f[:-5] not in done]
+
+
+def mark(name: str):
+    ids = store.read("tasks_done").get("ids", [])
+    store.write("tasks_done", {"ids": ids + [name]})
+
+
+class Runner:
+    def __init__(self, api, gid):
+        self.api, self.gid = api, gid
+
+    def builder(self, **k) -> Builder:
+        b = Builder(self.api, self.gid, Settings(), say=self.lines.append, **k)
+        b.check_texts()
+        self.admin = b.load()
+        return b
+
+    def run(self, task: dict) -> dict:
+        """Шаги по порядку. Первая ошибка останавливает задачу: что уже сделано, видно в отчёте."""
+        self.lines, self.saved, results = [], {}, []
+        for step in task["steps"]:
+            try:
+                results.append({"do": step["do"], "ok": True, "result": getattr(self, "do_" + step["do"])(step)})
+            except (da.ApiError, da.Unclear, TextError, KeyError, AttributeError) as e:
+                text = da.explain(e) if isinstance(e, (da.ApiError, da.Unclear, TextError)) else f"{type(e).__name__}: {e}"
+                results.append({"do": step.get("do"), "ok": False, "error": text})
+                break
+        ok = all(r["ok"] for r in results) and len(results) == len(task["steps"])
+        return {"status": "ok" if ok else "error", "steps": results, "log": self.lines}
+
+    def do_setup(self, s):
+        b = self.builder(restore=bool(s.get("restore")), new_icon=bool(s.get("new_icon")))
+        if not self.admin:
+            raise TextError("Боту не хватает права «Администратор».")
+        ok = b.run()
+        return {"verified": ok, "notes": b.notes, "invite": b.state.get("invite"), "server": b.guild["name"]}
+
+    def do_command(self, s):
+        """Та же команда, что и в Discord: обнова, новость, конкурс и остальные."""
+        b = self.builder()
+        msg = {"id": "0", "author": {"id": b.guild["owner_id"]}, "content": s["text"], "mentions": [{"id": b.me["id"]}]}
+        return Commands(ps.Posts(b)).execute(msg, ps.utcnow())
+
+    def do_overview(self, s):
+        b = self.builder()
+        chans = sorted(b.live.values(), key=lambda c: (c.get("position", 0), c["id"]))
+        return {"server": b.guild["name"], "admin": self.admin, "features": b.guild["features"],
+                "launch": b.state.get("launch"),
+                "channels": [{k: c.get(k) for k in ("id", "name", "type", "parent_id")} for c in chans],
+                "roles": [{k: r.get(k) for k in ("id", "name", "managed")} for r in b.live_roles.values()]}
+
+    def do_api(self, s):
+        """Любой запрос к официальному API бота внутри этого сервера. {guild}, {#ключ}, {@ключ}, {имя сохранённого шага}."""
+        state = store.read(self.gid)
+
+        def fill(v):
+            if isinstance(v, str):
+                v = v.replace("{guild}", self.gid)
+                v = re.sub(r"\{#([\w-]+)\}", lambda m: state["channels"][m[1]], v)
+                v = re.sub(r"\{@([\w-]+)\}", lambda m: state["roles"][m[1]], v)
+                f = re.fullmatch(r"\{file:((?:look|texts/images)/[\w.-]+\.(png|jpe?g))\}", v)
+                if f:   # картинка для иконки, эмодзи и других полей, где Discord ждёт её прямо в запросе
+                    with open(os.path.join(ROOT, f[1]), "rb") as img:
+                        return f"data:image/{'png' if f[2] == 'png' else 'jpeg'};base64," + base64.b64encode(img.read()).decode()
+                return re.sub(r"\{\$(\w+)\}", lambda m: self.saved[m[1]], v)
+            if isinstance(v, dict):
+                return {k: fill(x) for k, x in v.items()}
+            return [fill(x) for x in v] if isinstance(v, list) else v
+        method, path = s["method"].upper(), fill(s["path"])
+        if not path.startswith("/") or ".." in path:
+            raise TextError("Неверный адрес запроса")
+        if method == "DELETE" and s.get("confirmed") is not True:
+            raise TextError("Удаление без подтверждения человека не выполняю")
+        body = fill(s.get("body"))
+        if method == "POST" and path.endswith("/messages"):
+            body.setdefault("allowed_mentions", {"parse": []})
+        if s.get("image"):   # файл из texts/images: первая картинка сообщения
+            name = os.path.basename(s["image"])
+            body["_files"] = [os.path.join(ROOT, "texts", "images", name)]
+            body["attachments"] = [{"id": "0", "filename": name}]
+            body.setdefault("embeds", [{}])[0]["image"] = {"url": "attachment://" + name}
+        r = self.api.call(method, path, body, None if method == "GET" else "Task from the owner")
+        if s.get("save") and isinstance(r, dict):
+            self.saved[s["save"]] = r["id"]
+        text = json.dumps(r, ensure_ascii=False)
+        return r if len(text) < 20000 else text[:20000]
+
+
+def main() -> int:
+    token = da.clean_token(os.environ.get("DISCORD_TOKEN", ""))
+    if not token:
+        report("status", {"status": "нет токена", "need": "секрет DISCORD_TOKEN"})
+        return 0
+    if not da.looks_like_token(token):
+        report("status", {"status": "токен не похож на токен бота"})
+        return 0
+    api = da.Api(token)
+    try:
+        me = api.get("/users/@me")
+        if not me.get("bot"):
+            report("status", {"status": "это токен обычного аккаунта, нужен токен бота"})
+            return 0
+        guilds = api.get("/users/@me/guilds")
+    except (da.ApiError, da.Unclear) as e:
+        report("status", {"status": "ошибка", "error": da.explain(e)})
+        return 0
+    app = api.get("/oauth2/applications/@me")["id"]
+    known = store.read("current").get("guild")
+    gid = known if any(g["id"] == known for g in guilds) else guilds[0]["id"] if len(guilds) == 1 else None
+    base = {"bot": me["username"], "app": app, "servers": [g["name"] for g in guilds]}
+    if not gid:
+        report("status", dict(base, status="бот ещё не на сервере" if not guilds else "бот на нескольких серверах"))
+        return 0
+    store.write("current", {"guild": gid})
+    code = 0
+    for name in pending():
+        mark(name)   # до выполнения: после сбоя задача не выполнится второй раз сама
+        try:
+            with open(os.path.join(TASKS, name + ".json"), encoding="utf-8") as f:
+                r = Runner(api, gid).run(json.load(f))
+        except Exception as e:
+            r = {"status": "error", "error": f"{type(e).__name__}: {e}"}
+        report(name, r)
+        code |= r["status"] != "ok"
+    result = "сервер ещё не настроен"
+    if store.read(gid).get("channels"):
+        try:
+            b = Builder(api, gid, Settings())
+            b.check_texts()
+            b.load()
+            result = ps.Posts(b).tick()
+        except (da.ApiError, da.Unclear, TextError) as e:
+            result = "ошибка: " + da.explain(e)
+    report("status", dict(base, status="работает", last=result))
+    return int(code)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

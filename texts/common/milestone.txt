@@ -1,0 +1,10 @@
+ping: news
+color: E2A01E
+buttons: play
+image: welcome.jpg
+=== RU: 🎉 {visits} посещений!
+{game} открывали уже больше {visits} раз. Спасибо, что играете и зовёте друзей.
+Чего ждёте в игре дальше? Напишите в {#ideas}.
+=== EN: 🎉 {visits_en} visits!
+{game} has been visited more than {visits_en} times. Thank you for playing and bringing friends.
+What should come next? Tell us in {#ideas}.

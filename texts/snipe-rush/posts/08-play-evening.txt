@@ -1,0 +1,17 @@
+day: 19
+time: 18:00
+ping: play
+color: B07CFF
+image: evening.jpg
+=== RU: 🎯 Играем вместе
+Чем больше людей в игре в одно время, тем быстрее набираются 5v5. Давайте соберёмся:
+**{saturday 20:00}**, время показано твоё местное.
+
+Записываться не нужно, просто заходи. Команду можно найти заранее в {#lfg}.
+Придёшь? Поставь 🎯 под этим постом.
+=== EN: 🎯 Let's play together
+The more people are in the game at the same time, the faster 5v5 fills up. Let's meet:
+**{saturday 20:00}**, shown in your local time.
+
+No sign-up, just join. You can find a team in advance in {#lfg}.
+Coming? React with 🎯.

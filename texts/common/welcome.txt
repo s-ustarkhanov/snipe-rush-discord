@@ -1,0 +1,35 @@
+color: 5B8CFF
+image: welcome.jpg
+buttons: play
+=== RU: 👋 Добро пожаловать в {game}!
+Это сервер игры **{game}** в Roblox: здесь собирают команду, сообщают о багах и решают, что добавить дальше.
+**Куда писать**
+{#news} новости и опросы
+{#updates} что изменилось в игре
+{#about} как играть, режимы и частые вопросы
+{#chat} общение
+{#contests} конкурсы и призы
+{#lfg} найти, с кем играть
+{#clips} скриншоты и клипы
+{#art} рисунки и мемы
+{#bugs} что сломалось
+{#ideas} что добавить
+{#help} жалоба, читер, вопрос про бан или покупку
+
+Какие уведомления получать, выбирай в разделе **Каналы и роли** вверху списка каналов.
+=== EN: 👋 Welcome to {game}!
+This is the server of **{game}**, a Roblox game. Find teammates, report bugs and help decide what comes next.
+**Where to go**
+{#news} news and polls
+{#updates} what changed in the game
+{#about} how to play, modes and FAQ
+{#chat-en} chat in English
+{#contests} contests and prizes
+{#lfg} find people to play with
+{#clips} screenshots and clips
+{#art} drawings and memes
+{#bugs} what broke
+{#ideas} what to add
+{#help} private reports: cheaters, bans, purchases
+
+Pick your pings in **Channels & Roles** at the top of the channel list.

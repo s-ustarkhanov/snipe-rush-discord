@@ -1,0 +1,12 @@
+day: 13
+time: 18:00
+ping: no
+=== POLL: На какой карте играть интереснее всего? · What's your favourite map?
+hours: 168
+🌿 Сад · Garden
+🌃 Неон · Neon
+⚓ Порт · Port
+🏘️ Старый город · Old town
+🚉 Вокзал · Train station
+🏜️ Каньон · Canyon
+🗺️ Другая, напишу в чате · Another one

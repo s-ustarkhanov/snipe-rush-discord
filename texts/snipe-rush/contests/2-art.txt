@@ -1,0 +1,18 @@
+kind: vote
+ping: events
+color: DC3C6E
+image: contest-art.jpg
+=== RU: 🎨 Конкурс: нарисуй {game}
+Персонаж, винтовка, скин мечты или целая сцена боя. Подойдёт рисунок на бумаге, в программе или монтаж.
+
+**Как участвовать:** выложи работу в {#entries} с меткой «Арт». Работа должна быть твоей, без нейросетей.
+**Голосование:** реакция 👍 на работе.
+**Приз:** {prize}
+**Принимаем до:** {deadline}
+=== EN: 🎨 Contest: draw {game}
+A character, a rifle, a dream skin or a whole battle. Paper, digital or an edit, anything goes.
+
+**How to enter:** post your work in {#entries} with the Art tag. It must be your own, no AI.
+**Voting:** 👍 on the entry.
+**Prize:** {prize_en}
+**Open until:** {deadline}

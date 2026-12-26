@@ -1,0 +1,13 @@
+ping: events
+color: E2A01E
+image: results.jpg
+=== RU: 🏁 Итоги: {contest}
+{winners}
+
+**Приз:** {prize}
+Поздравляем! Победителям: напишите свой ник в Roblox в {#help}, чтобы получить приз. Спасибо всем, кто участвовал.
+=== EN: 🏁 Results: {contest_en}
+{winners}
+
+**Prize:** {prize_en}
+Congratulations! Winners, send your Roblox username in {#help} to get your prize. Thanks to everyone who joined.

@@ -1,0 +1,23 @@
+channel: updates
+ping: news
+image: update.jpg
+buttons: play
+color: 5AAAFF
+=== RU: 🛠️ Обновление: что нового
+**Добавлено**
+• 
+**Исправлено**
+• 
+**Изменён баланс**
+• 
+
+Спасибо всем, кто писал в {#bugs}.
+=== EN: 🛠️ Update: what's new
+**Added**
+• 
+**Fixed**
+• 
+**Balance**
+• 
+
+Thanks to everyone who posted in {#bugs}.

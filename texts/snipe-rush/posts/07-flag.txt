@@ -1,0 +1,23 @@
+day: 16
+time: 18:00
+ping: no
+color: FF5A5A
+image: flag.jpg
+=== RU: 🚩 Как выигрывать захват флага
+Нужно три раза принести чужой флаг. Вот простой план на пятерых:
+
+**Двое** идут за флагом: один несёт, второй прикрывает.
+**Двое** держат середину карты, чтобы было куда возвращаться.
+**Один** остаётся у своего флага.
+
+Несёшь флаг? Не стреляйся, а уходи на крюке.
+Пятёрку можно собрать в {#lfg}.
+=== EN: 🚩 How to win capture the flag
+You need to bring the enemy flag home three times. A simple plan for five:
+
+**Two** go for the flag: one carries, one covers.
+**Two** hold the middle so there's a way back.
+**One** stays with your own flag.
+
+Carrying the flag? Don't take fights, hook away.
+Build your squad in {#lfg}.

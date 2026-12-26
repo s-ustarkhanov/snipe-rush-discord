@@ -1,0 +1,11 @@
+color: 1EA0AA
+image: links.jpg
+buttons: all
+=== RU: 🔗 Ссылки
+Нажми кнопку под этим сообщением. Настоящие ссылки только здесь: если кто-то присылает другую «страницу игры», это обман.
+
+Позови друга сюда: нажми на название сервера и выбери «Пригласить».
+=== EN: 🔗 Links
+Use the buttons under this message. Real links are only here: if someone sends you another "game page", it's a scam.
+
+Bring a friend: click the server name and choose Invite.

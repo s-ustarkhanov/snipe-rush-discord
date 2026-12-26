@@ -1,0 +1,8 @@
+color: E05CB0
+image: art.jpg
+=== RU: 🎨 Арт и мемы
+Рисунки, монтажи, мемы и всё, что ты придумал по игре. Чужую работу подпиши: кто автор.
+Лучшие работы могут стать конкурсными, следи за {#contests}.
+=== EN: 🎨 Art and memes
+Drawings, edits, memes and anything else you made about the game. Credit the author if it isn't yours.
+Watch {#contests} for art contests.

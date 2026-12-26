@@ -1,0 +1,55 @@
+color: 4CC38A
+=== RU: ❓ Частые вопросы
+**Нужно ли перезаряжаться?**
+Нет, перезарядки в игре нет.
+
+**Можно играть с телефона?**
+Да. Там есть помощь прицела и автоогонь.
+
+**До скольки идёт игра?**
+Дуэль до пяти побед, командный бой до 60 убийств, захват флага до трёх флагов.
+
+**Не могу попасть. Что делать?**
+Начни с **Тира**, а потом иди в **Hook FFA**. Советы игроков спрашивай в {#chat}.
+
+**Где взять скины?**
+В кейсах, за ежедневные награды, задания и уровни сезона.
+
+**Кто получает 50 000 монет?**
+Игрок, у которого больше всех убийств за месяц.
+
+**Не с кем идти в 2v2, 3v3 или 5v5.**
+Напиши в {#lfg}.
+
+**Встретил читера.**
+Запиши видео и пришли в {#help}: ник, режим и время. В общем чате никого не обвиняй.
+
+**Купил, а вещь не пришла.**
+Перезайди в игру. Не помогло? Напиши в {#help}: ник, что купил и когда. Чеки и пароли не присылай.
+=== EN: ❓ FAQ
+**Do I need to reload?**
+No, there's no reloading in the game.
+
+**Can I play on my phone?**
+Yes. Phones get aim assist and auto-fire.
+
+**How long is a game?**
+Duels go to five wins, team fights to 60 kills, capture the flag to three flags.
+
+**I can't hit anything. What now?**
+Start in the **Shooting range**, then try **Hook FFA**. Ask players for tips in {#chat-en}.
+
+**Where do skins come from?**
+Cases, daily rewards, quests and season levels.
+
+**Who gets the 50,000 coins?**
+The player with the most kills in the month.
+
+**I have nobody for 2v2, 3v3 or 5v5.**
+Post in {#lfg}.
+
+**I met a cheater.**
+Record a video and send it in {#help} with the username, mode and time. Don't accuse anyone in public chat.
+
+**I bought something and it didn't arrive.**
+Rejoin the game. Still missing? Write in {#help} with your username, the item and the time. Don't send receipts or passwords.

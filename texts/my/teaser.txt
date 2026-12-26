@@ -1,0 +1,12 @@
+channel: updates
+ping: no
+color: 6E46DC
+image: teaser.jpg
+=== RU: 👀 Скоро в игре
+...
+
+Что скажете? Обсудить можно в {#chat}.
+=== EN: 👀 Coming soon
+...
+
+Thoughts? Talk about it in {#chat-en}.

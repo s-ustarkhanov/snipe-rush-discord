@@ -1,0 +1,562 @@
+"""Создаёт каналы, роли, правила и тексты. Можно запускать сколько угодно раз:
+готовое не дублируется, чужое не меняется и не удаляется."""
+from __future__ import annotations
+
+import base64
+import hashlib
+import os
+
+import store
+from content import ROOT, Doc, Settings, TextError, Texts, fingerprint
+from discord_api import Api, ApiError, Unclear, explain
+
+REASON = "Server setup script"
+
+BIT = {n: 1 << b for n, b in dict(
+    CREATE_INSTANT_INVITE=0, KICK_MEMBERS=1, BAN_MEMBERS=2, ADMINISTRATOR=3, MANAGE_CHANNELS=4, MANAGE_GUILD=5,
+    ADD_REACTIONS=6, VIEW_AUDIT_LOG=7, VIEW_CHANNEL=10, SEND_MESSAGES=11, SEND_TTS_MESSAGES=12, MANAGE_MESSAGES=13,
+    EMBED_LINKS=14, ATTACH_FILES=15, READ_MESSAGE_HISTORY=16, MENTION_EVERYONE=17, MANAGE_NICKNAMES=27,
+    MANAGE_ROLES=28, MANAGE_WEBHOOKS=29, MANAGE_THREADS=34, CREATE_PUBLIC_THREADS=35, CREATE_PRIVATE_THREADS=36,
+    SEND_MESSAGES_IN_THREADS=38, MODERATE_MEMBERS=40, SEND_POLLS=49, USE_EXTERNAL_APPS=50, PIN_MESSAGES=51,
+    BYPASS_SLOWMODE=52).items()}
+
+
+def bits(*names) -> int:
+    return sum(BIT[n] for n in names)
+
+
+MOD = bits("KICK_MEMBERS", "BAN_MEMBERS", "VIEW_AUDIT_LOG", "MANAGE_MESSAGES", "MANAGE_NICKNAMES", "MANAGE_THREADS",
+           "MODERATE_MEMBERS", "PIN_MESSAGES", "BYPASS_SLOWMODE")
+# Чего обычным участникам нельзя: звать всех через @everyone, плодить ветки, вставлять чужие приложения.
+EVERYONE_OFF = bits("MENTION_EVERYONE", "CREATE_PUBLIC_THREADS", "CREATE_PRIVATE_THREADS", "SEND_TTS_MESSAGES",
+                    "USE_EXTERNAL_APPS")
+BOT = bits("ADD_REACTIONS", "VIEW_CHANNEL", "SEND_MESSAGES", "EMBED_LINKS", "READ_MESSAGE_HISTORY", "MENTION_EVERYONE", "SEND_POLLS",
+           "MANAGE_THREADS")
+
+ROLES = [  # ключ, название, цвет, отдельно в списке, можно упоминать всем, права
+    ("dev", "👑 Разработчик · Dev", 0xFFB43C, True, False, 0),
+    ("mod", "🛡️ Модератор · Mod", 0x4CC38A, True, False, MOD),
+    ("winner", "🥇 Победитель · Winner", 0xF1C40F, True, False, 0),
+    ("creator", "🎬 Контент-мейкер · Creator", 0xE05CB0, True, False, 0),
+    ("tester", "🧪 Тестер · Tester", 0x5BC8FF, False, False, 0),
+    ("news", "🔔 Новости · News", 0, False, False, 0),
+    ("events", "🏆 Конкурсы · Events", 0, False, False, 0),
+    ("play", "🎯 Играть · LFG", 0, False, True, 0),
+    ("mobile", "📱 Телефон · Mobile", 0, False, False, 0),
+    ("pc", "💻 ПК · PC", 0, False, False, 0),
+    ("console", "🎮 Консоль · Console", 0, False, False, 0),
+]
+
+TEXT, VOICE, CATEGORY, NEWS, FORUM = 0, 2, 4, 5, 15
+# ключ, название, тип, категория, доступ, медленный режим в секундах
+CHANNELS = [
+    ("cat-info", "ИНФО · INFO", CATEGORY, None, "open", 0),
+    ("start", "👋-старт-start", TEXT, "cat-info", "read", 0),
+    ("news", "📢-новости-news", NEWS, "cat-info", "read", 0),
+    ("updates", "🛠️-обновления-updates", NEWS, "cat-info", "read", 0),
+    ("links", "🔗-ссылки-links", TEXT, "cat-info", "read", 0),
+    ("about", "🎮-об-игре-about", TEXT, "cat-info", "read", 0),
+    ("cat-events", "КОНКУРСЫ · EVENTS", CATEGORY, None, "open", 0),
+    ("contests", "🏆-конкурсы-events", TEXT, "cat-events", "read", 0),
+    ("entries", "🏅-работы-entries", FORUM, "cat-events", "open", 60),
+    ("cat-talk", "ОБЩЕНИЕ · COMMUNITY", CATEGORY, None, "open", 0),
+    ("chat", "💬-чат", TEXT, "cat-talk", "open", 3),
+    ("chat-en", "💬-chat-en", TEXT, "cat-talk", "open", 3),
+    ("lfg", "🎯-найти-команду-lfg", TEXT, "cat-talk", "open", 120),
+    ("clips", "📸-клипы-clips", TEXT, "cat-talk", "open", 30),
+    ("art", "🎨-арт-и-мемы-art", TEXT, "cat-talk", "open", 30),
+    ("voice-1", "🔊 Отряд 1 · Squad 1", VOICE, "cat-talk", "open", 0),
+    ("voice-2", "🔊 Отряд 2 · Squad 2", VOICE, "cat-talk", "open", 0),
+    ("cat-help", "ОБРАТНАЯ СВЯЗЬ · FEEDBACK", CATEGORY, None, "open", 0),
+    ("bugs", "🐞-баги-bugs", FORUM, "cat-help", "open", 60),
+    ("ideas", "💡-идеи-ideas", FORUM, "cat-help", "open", 60),
+    ("help", "🛟-жалобы-help", TEXT, "cat-help", "ticket", 0),
+    ("cat-staff", "КОМАНДА · STAFF", CATEGORY, None, "staff", 0),
+    ("staff", "🔒-команда-staff", TEXT, "cat-staff", "staff", 0),
+    ("modlog", "🚨-автомод-log", TEXT, "cat-staff", "staff", 0),
+]
+TAGS = {  # название, эмодзи, ставит только команда
+    "entries": [("Клип · Clip", "🎬", False), ("Арт · Art", "🎨", False), ("Карта · Map", "🗺️", False),
+                ("Победитель · Winner", "🥇", True)],
+    "bugs": [("Телефон · Mobile", "📱", False), ("ПК · PC", "💻", False), ("Консоль · Console", "🎮", False),
+             ("Принят · Confirmed", "✅", True), ("Исправлен · Fixed", "🎉", True)],
+    "ideas": [("Карта · Map", "🗺️", False), ("Режим · Mode", "🎲", False), ("Оружие · Weapon", "🔫", False),
+              ("Скин · Skin", "🎨", False), ("В планах · Planned", "📌", True), ("Готово · Done", "🎉", True)],
+}
+
+SCAM = ["*discord.gg/*", "*discord.com/invite/*", "*discordapp.com/invite/*", "*free robux*", "*robux generator*",
+        "*free nitro*", "*бесплатные робукс*", "*раздача робукс*", "*бесплатный нитро*"]
+SWEAR = ["хуй*", "хуё*", "хуе*", "хуя*", "хуи*", "нахуй*", "похуй*", "похую", "нахуя*", "охуе*", "охуи*", "хуйн*",
+         "пизд*", "*пизде*", "*пизди*", "распизд*", "спизд*", "бля", "блять", "бляд*", "блядь", "ебан*", "ёбан*",
+         "ебат*", "ебал*", "ебуч*", "ебла*", "еби*", "ёб", "ёбн*", "заеб*", "заёб*", "выеб*", "уеб*", "уёб*",
+         "наеб*", "наёб*", "отъеб*", "разъеб*", "долбоеб*", "долбоёб*", "мудак*", "мудил*", "мудозвон*",
+         "пидор*", "пидар*", "педик", "педики", "гандон*", "шлюх*", "шалав*", "сука", "суки", "сучка*", "чурка", "чурки",
+         "хач", "хачи", "жид", "жиды", "нигер", "нигеры", "даун", "дауны", "сдохни"]
+
+
+def norm(name: str) -> str:
+    return name.replace("\ufe0f", "").casefold().strip()
+
+
+class Builder:
+    def __init__(self, api: Api, guild_id: str, st: Settings, say=print, restore=False, new_icon=False):
+        self.api, self.gid, self.st, self.say, self.restore = api, guild_id, st, say, restore
+        self.new_icon = new_icon   # человек разрешил заменить свою иконку
+        self.texts = Texts(st)
+        self.topics = self.texts.topics()
+        self.state = store.read(guild_id)
+        for k in ("channels", "roles", "messages", "automod", "once", "posts"):
+            self.state.setdefault(k, {})
+        self.notes = []   # что осталось сделать человеку
+
+    def save(self):
+        store.write(self.gid, self.state)
+
+    # ------------------------------------------------------------ проверки
+
+    def check_texts(self):
+        """До первого обращения к серверу: опечатка в файле не должна оставить его наполовину готовым."""
+        for _, _, doc, _ in self.texts.info():
+            self.texts.message(doc, {})
+        for doc in self.texts.posts():
+            self.texts.message(doc, {})
+        sample = dict.fromkeys(("prize", "prize_en", "deadline", "contest", "contest_en", "winners", "visits",
+                                "visits_en"), "0")
+        extra = [self.texts._common(n) for n in ("contest-results", "milestone")]
+        folder = os.path.join(self.st.dir, "contests")
+        extra += [os.path.join(folder, f) for f in os.listdir(folder)] if os.path.isdir(folder) else []
+        for path in extra:
+            if path.endswith(".txt") and os.path.exists(path):
+                self.texts.message(Doc(path), {}, None, sample)
+        for k in self.topics:
+            self.texts.fill(self.topics[k], {})
+
+    def load(self):
+        self.me = self.api.get("/users/@me")
+        self.state["bot"] = self.me["id"]
+        self.guild = self.api.get(f"/guilds/{self.gid}")
+        self.live = {c["id"]: c for c in self.api.get(f"/guilds/{self.gid}/channels")}
+        self.live_roles = {r["id"]: r for r in self.guild["roles"]}
+        member = self.api.get(f"/guilds/{self.gid}/members/{self.me['id']}")
+        self.bot_roles = member["roles"]
+        perms = int(self.live_roles[self.gid]["permissions"])
+        for r in self.bot_roles:
+            perms |= int(self.live_roles[r]["permissions"])
+        return bool(perms & BIT["ADMINISTRATOR"])
+
+    # ------------------------------------------------------------ создание без дублей
+
+    def _create(self, path, body, refind):
+        """POST, который после обрыва связи сначала смотрит, не создалось ли уже."""
+        for _ in range(4):
+            try:
+                return self.api.post(path, body, REASON)
+            except Unclear:
+                found = refind()
+                if found:
+                    return found
+        raise Unclear()
+
+    def roles(self):
+        def find(name):
+            for r in self.api.get(f"/guilds/{self.gid}/roles"):
+                self.live_roles[r["id"]] = r
+            return next((r for r in self.live_roles.values() if norm(r["name"]) == norm(name)
+                         and not r.get("managed")), None)
+
+        for key, name, color, hoist, mention, perms in ROLES:
+            rid = self.state["roles"].get(key)
+            if rid in self.live_roles:
+                continue
+            if rid and not self.restore:
+                self.say(f"  • роль «{name}» удалена вручную, не возвращаю")
+                continue
+            r = find(name)
+            if r and key == "mod" and int(r["permissions"]) & ~MOD:
+                self.notes.append(f"Роль «{name}» уже была на сервере, и прав у неё больше, чем нужно модератору. "
+                                  "Проверь её в настройках сервера.")
+            if not r:
+                r = self._create(f"/guilds/{self.gid}/roles", {
+                    "name": name, "permissions": str(perms), "color": color, "hoist": hoist, "mentionable": mention,
+                }, lambda: find(name))
+                self.say(f"  + роль «{name}»")
+            self.live_roles[r["id"]] = r
+            self.state["roles"][key] = r["id"]
+            self.save()
+
+    def overwrites(self, access):
+        ev = {"id": self.gid, "type": 0, "allow": 0, "deny": 0}
+        out = [ev]
+        # Права самого бота прописаны в каналах, чтобы посты выходили и после снятия «Администратора».
+        out.append({"id": self.me["id"], "type": 1, "allow": BOT, "deny": 0})
+        if access == "read":
+            ev["deny"] = bits("SEND_MESSAGES", "SEND_MESSAGES_IN_THREADS", "CREATE_PUBLIC_THREADS",
+                              "CREATE_PRIVATE_THREADS")
+        elif access == "ticket":
+            ev["deny"] = bits("SEND_MESSAGES", "CREATE_PUBLIC_THREADS")
+            ev["allow"] = bits("CREATE_PRIVATE_THREADS", "SEND_MESSAGES_IN_THREADS")
+        elif access == "staff":
+            ev["deny"] = bits("VIEW_CHANNEL")
+            for key in ("dev", "mod"):
+                rid = self.state["roles"].get(key)
+                if rid in self.live_roles:
+                    out.append({"id": rid, "type": 0, "deny": 0, "allow": bits(
+                        "VIEW_CHANNEL", "SEND_MESSAGES", "READ_MESSAGE_HISTORY", "EMBED_LINKS", "ATTACH_FILES")})
+        return [dict(o, allow=str(o["allow"]), deny=str(o["deny"])) for o in out]
+
+    def channel(self, key):
+        i, (_, name, typ, parent, access, slow) = next((i, c) for i, c in enumerate(CHANNELS) if c[0] == key)
+        if key == "chat-en" and not self.st.english or key.startswith("voice-") and not self.st.voice:
+            return
+        cid = self.state["channels"].get(key)
+        if cid in self.live:
+            return
+        if cid and not self.restore:
+            self.say(f"  • канал «{name}» удалён вручную, не возвращаю")
+            return
+        kinds = {TEXT: (TEXT,), NEWS: (NEWS, TEXT), FORUM: (FORUM, TEXT), CATEGORY: (CATEGORY,), VOICE: (VOICE,)}[typ]
+
+        def find():
+            self.live = {c["id"]: c for c in self.api.get(f"/guilds/{self.gid}/channels")}
+            return next((c for c in self.live.values() if norm(c["name"]) == norm(name) and c["type"] in kinds), None)
+
+        c = find()
+        if c and access == "staff" and not self._hidden(c):
+            raise TextError(f"На сервере уже есть канал «{name}», и его видят все. Переименуй его или закрой, "
+                            "а потом запусти ещё раз: туда пойдут служебные сообщения.")
+        if not c:
+            topic = self.texts.fill(self.topics.get(key, ""), self.state)
+            body = {"name": name, "type": typ, "position": i, "permission_overwrites": self.overwrites(access)}
+            pid = self.state["channels"].get(parent)
+            if pid in self.live:
+                body["parent_id"] = pid
+            if typ == VOICE:
+                body["user_limit"] = 5
+            elif typ != CATEGORY:
+                body["topic"] = topic[:4096 if typ == FORUM else 1024]
+            if slow:
+                body["rate_limit_per_user"] = slow
+            if typ == FORUM:
+                body.update(available_tags=[{"name": n, "emoji_name": e, "moderated": m} for n, e, m in TAGS[key]],
+                            default_reaction_emoji={"emoji_name": "👍"}, default_auto_archive_duration=10080,
+                            default_sort_order=0, default_forum_layout=1)
+            elif key == "help":
+                body["default_auto_archive_duration"] = 10080
+            try:
+                c = self._create(f"/guilds/{self.gid}/channels", body, find)
+            except ApiError as e:
+                if typ not in (NEWS, FORUM) or e.status != 400:
+                    raise
+                # Сервер не «Сообщество»: форумы и каналы новостей могут быть недоступны, берём обычный канал.
+                for k in ("available_tags", "default_reaction_emoji", "default_sort_order", "default_forum_layout",
+                          "default_auto_archive_duration"):
+                    body.pop(k, None)
+                body.update(type=TEXT, topic=topic[:1024])
+                c = self._create(f"/guilds/{self.gid}/channels", body, find)
+                self.notes.append(f"Канал «{name}» создан обычным: Discord не дал сделать его "
+                                  f"{'форумом' if typ == FORUM else 'каналом новостей'}.")
+            self.say(f"  + {'раздел' if typ == CATEGORY else 'канал'} «{name}»")
+        self.live[c["id"]] = c
+        self.state["channels"][key] = c["id"]
+        self.save()
+
+    def _hidden(self, c) -> bool:
+        return any(o["id"] == self.gid and int(o["deny"]) & BIT["VIEW_CHANNEL"]
+                   for o in c.get("permission_overwrites", []))
+
+    # ------------------------------------------------------------ настройки сервера, один раз
+
+    def settings(self):
+        ch, once = self.state["channels"], self.state["once"]
+        g = self.guild
+        if not once.get("safety"):
+            ev = int(self.live_roles[self.gid]["permissions"])
+            if ev & EVERYONE_OFF:
+                self.api.patch(f"/guilds/{self.gid}/roles/{self.gid}", {"permissions": str(ev & ~EVERYONE_OFF)}, REASON)
+            body = {"verification_level": max(2, g.get("verification_level", 0)), "explicit_content_filter": 2,
+                    "default_message_notifications": 1, "preferred_locale": "ru"}
+            if ch.get("chat") in self.live:
+                body["system_channel_id"] = ch["chat"]
+                body["system_channel_flags"] = 1 << 2  # приветствия оставить, советы по настройке убрать
+            self.api.patch(f"/guilds/{self.gid}", body, REASON)
+            once["safety"] = True
+            self.save()
+            self.say("  + проверка почты, фильтр картинок, приветствия")
+        if "COMMUNITY" not in g["features"]:
+            if not (ch.get("start") in self.live and ch.get("staff") in self.live):
+                return
+            try:
+                self.guild = self.api.patch(f"/guilds/{self.gid}", {
+                    "features": sorted(set(g["features"]) | {"COMMUNITY"}), "rules_channel_id": ch["start"],
+                    "public_updates_channel_id": ch["staff"], "safety_alerts_channel_id": ch["modlog"]
+                    if ch.get("modlog") in self.live else ch["staff"],
+                    "description": f"{self.st.game}: Roblox"[:300]}, REASON)
+                self.say("  + режим «Сообщество»")
+            except ApiError as e:
+                self.notes.append("Не включился режим «Сообщество». Включи его сам: Настройки сервера → Включить "
+                                  f"сообщество, потом запусти файл ещё раз. ({explain(e)})")
+
+    def look(self):
+        """Картинки сервера и бота из папки look. Поставленное человеком не меняет, пока он сам не согласится."""
+        g, feats = self.guild, self.guild["features"]
+        done = self.state.setdefault("look", {})
+        rows = [("icon", "icon.png", "иконка сервера", g, True),
+                ("banner", "server-banner.jpg", "баннер сервера", g, "BANNER" in feats),
+                ("splash", "invite.jpg", "фон приглашения", g, "INVITE_SPLASH" in feats),
+                ("avatar", "bot.png", "аватар бота", self.me, True),
+                ("banner", "bot-banner.jpg", "обложка профиля бота", self.me, True)]
+        for field, name, label, owner, allowed in rows:
+            path = os.path.join(ROOT, "look", name)
+            if not allowed or not os.path.exists(path):
+                continue
+            with open(path, "rb") as f:
+                raw = f.read()
+            h, live, old = hashlib.sha256(raw).hexdigest()[:20], owner.get(field), done.get(name)
+            if live and not (old and old["live"] == live and old["file"] != h) \
+                    and not (name == "icon.png" and self.new_icon and not (old and old["file"] == h)):
+                continue
+            if old and not live and not self.restore:
+                continue  # человек убрал картинку сам
+            kind = "png" if name.endswith(".png") else "jpeg"
+            body = {field: f"data:image/{kind};base64," + base64.b64encode(raw).decode()}
+            if owner is self.me:
+                body["username"] = self.me["username"]  # без имени схема Discord запрос не принимает
+            try:
+                res = self.api.patch(f"/guilds/{self.gid}" if owner is g else "/users/@me", body,
+                                     REASON if owner is g else None)
+            except (ApiError, Unclear) as e:
+                self.notes.append(f"Не поставилась картинка «{label}»: поставь её сам из файла look/{name}. ({explain(e)})")
+                continue
+            owner[field] = res.get(field)
+            done[name] = {"file": h, "live": res.get(field)}
+            self.save()
+            self.say(f"  + {label}")
+
+    def owner(self):
+        rid, oid = self.state["roles"].get("dev"), self.guild["owner_id"]
+        if rid in self.live_roles and not self.state["once"].get("owner"):
+            try:
+                self.api.put(f"/guilds/{self.gid}/members/{oid}/roles/{rid}", None, REASON)
+            except ApiError as e:
+                self.notes.append(f"Не выдалась роль «Разработчик» владельцу: выдай её себе сам. ({explain(e)})")
+                return
+            self.state["once"]["owner"] = True
+            self.save()
+
+    # ------------------------------------------------------------ тексты
+
+    def find_own(self, cid, title):
+        for m in self.api.get(f"/channels/{cid}/messages?limit=100"):
+            if m["author"]["id"] != self.me["id"]:
+                continue
+            if any(e.get("title") == title for e in m.get("embeds") or []) or \
+                    (m.get("poll") and m["poll"]["question"].get("text") == title):
+                return m
+        return None
+
+    def send(self, cid, msg, salt=""):
+        """Отправляет один раз: после обрыва ищет своё сообщение в канале, прежде чем повторить."""
+        title = self.texts.title(msg)
+        nonce = hashlib.sha256((cid + salt + fingerprint(msg)).encode()).hexdigest()[:25]
+        return self._create(f"/channels/{cid}/messages", dict(msg, nonce=nonce, enforce_nonce=True),
+                            lambda: self.find_own(cid, title))
+
+    def messages(self):
+        for key, chan, doc, pin in self.texts.info():
+            cid = self.state["channels"].get(chan)
+            if cid not in self.live:
+                continue
+            msg = self.texts.message(doc, self.state)
+            h, old = fingerprint(msg), self.state["messages"].get(key)
+            if old and old["channel"] == cid:
+                try:
+                    self.api.get(f"/channels/{cid}/messages/{old['id']}")
+                except ApiError as e:
+                    if e.status != 404:
+                        raise
+                    if not self.restore:
+                        self.say(f"  • текст «{doc.name}» удалён вручную, не возвращаю")
+                        continue
+                    old = None
+            else:
+                old = None
+            if old and old["hash"] == h:
+                continue
+            if not old:
+                own = self.find_own(cid, self.texts.title(msg))
+                old = own and {"id": own["id"], "pinned": own.get("pinned")}
+            if old:
+                self.api.patch(f"/channels/{cid}/messages/{old['id']}", msg)
+                mid = old["id"]
+                self.say(f"  ~ текст «{doc.name}» обновлён")
+            else:
+                mid = self.send(cid, msg)["id"]
+                self.say(f"  + текст «{doc.name}»")
+            self.state["messages"][key] = {"id": mid, "channel": cid, "hash": h, "pinned": (old or {}).get("pinned")}
+            self.save()
+            if pin and not self.state["messages"][key]["pinned"]:
+                self.api.put(f"/channels/{cid}/messages/pins/{mid}")
+                self.state["messages"][key]["pinned"] = True
+                self.save()
+
+    # ------------------------------------------------------------ AutoMod
+
+    def automod_specs(self):
+        log = self.state["channels"].get("modlog")
+        alert = [{"type": 2, "metadata": {"channel_id": log}}] if log in self.live else []
+
+        def block(text):
+            return {"type": 1, "metadata": {"custom_message": text}}
+
+        exempt = [r for r in (self.state["roles"].get("dev"), self.state["roles"].get("mod")) if r in self.live_roles]
+        exempt += [r for r in self.bot_roles if self.live_roles[r].get("managed")]
+        presets = [2, 3] + ([1] if self.st.block_swearing else [])
+        specs = [
+            ("scam", 1, "Приглашения и обман", {"keyword_filter": SCAM},
+             [block("Приглашения на другие серверы и «бесплатные робуксы» здесь запрещены · No invites or free Robux")]
+             + alert, True),
+            ("swear", 1, "Мат и оскорбления", {"keyword_filter": SWEAR},
+             [block("Без мата, пожалуйста · Please keep it clean")], self.st.block_swearing),
+            ("spam", 3, "Спам", {}, [block("Похоже на спам · This looks like spam")] + alert, True),
+            ("preset", 4, "Оскорбления и взрослый контент", {"presets": presets},
+             [block("Такое здесь нельзя · Not allowed here")] + alert, True),
+            ("mentions", 5, "Массовые упоминания", {"mention_total_limit": 5, "mention_raid_protection_enabled": True},
+             [block("Слишком много упоминаний · Too many mentions")] + alert
+             + [{"type": 3, "metadata": {"duration_seconds": 600}}], True),
+        ]
+        return [(k, {"name": n, "event_type": 1, "trigger_type": t, "trigger_metadata": m, "actions": a,
+                     "enabled": on, "exempt_roles": exempt}) for k, t, n, m, a, on in specs]
+
+    def automod(self):
+        path = f"/guilds/{self.gid}/auto-moderation/rules"
+        rules = self.api.get(path)
+        for key, spec in self.automod_specs():
+            old = self.state["automod"].get(key)
+            h = fingerprint(spec)
+            live = old and next((r for r in rules if r["id"] == old["id"]), None)
+            if old and not live and not self.restore:
+                continue
+            if live:
+                if old["hash"] != h:
+                    self.api.patch(f"{path}/{old['id']}", {k: v for k, v in spec.items() if k != "trigger_type"}, REASON)
+                    self.state["automod"][key]["hash"] = h
+                    self.save()
+                    self.say(f"  ~ автомодерация «{spec['name']}» обновлена")
+                continue
+
+            def find(spec=spec):
+                return next((r for r in self.api.get(path) if r["name"] == spec["name"]
+                             and r["trigger_type"] == spec["trigger_type"]), None)
+
+            r = find()
+            if not r and spec["trigger_type"] != 1 and any(x["trigger_type"] == spec["trigger_type"] for x in rules):
+                self.say(f"  • «{spec['name']}»: такое правило на сервере уже есть, не трогаю")
+                continue
+            if not r and not spec["enabled"]:
+                continue
+            if not r:
+                try:
+                    r = self._create(path, spec, find)
+                    self.say(f"  + автомодерация «{spec['name']}»")
+                except ApiError as e:
+                    self.notes.append(f"Не создалось правило «{spec['name']}»: {explain(e)}")
+                    continue
+            self.state["automod"][key] = {"id": r["id"], "hash": h}
+            self.save()
+
+    # ------------------------------------------------------------ знакомство и приглашение
+
+    def onboarding(self):
+        if self.state["once"].get("onboarding") == 2:
+            return
+        ch, ro = self.state["channels"], self.state["roles"]
+        path = f"/guilds/{self.gid}/onboarding"
+
+        def options(rows):
+            return [{"title": t, "description": d, "emoji_name": e, "role_ids": [ro[k]], "channel_ids": []}
+                    for k, t, d, e in rows if ro.get(k) in self.live_roles]
+
+        titles = ("О чём тебе сообщать? · What should we ping you about?", "На чём играешь? · What do you play on?")
+        prompts = [
+            {"title": titles[0], "single_select": False, "options": options((
+                ("news", "Новости игры · Game news", "Обновления и опросы · Updates and polls", "🔔"),
+                ("events", "Конкурсы · Events", "Призы и голосования · Prizes and voting", "🏆"),
+                ("play", "Зовите играть · Call me to play", "Когда собирают команду · When people team up", "🎯")))},
+            {"title": titles[1], "single_select": True, "options": options((
+                ("mobile", "Телефон или планшет · Mobile", None, "📱"), ("pc", "Компьютер · PC", None, "💻"),
+                ("console", "Консоль · Console", None, "🎮")))}]
+        prompts = [dict(p, id=str(i), type=0, required=False, in_onboarding=True)
+                   for i, p in enumerate(p for p in prompts if p["options"])]
+        defaults = [ch[k] for k, _, t, _, a, _ in CHANNELS
+                    if t not in (CATEGORY, VOICE) and a != "staff" and ch.get(k) in self.live]
+        try:
+            now = self.api.get(path)
+            ours = all(p.get("title") in titles for p in now.get("prompts") or [])
+            if (now.get("enabled") or now.get("prompts")) and not (ours and now.get("prompts")):
+                self.say("  • вопросы новичкам уже настроены, не трогаю")
+            else:
+                self.api.put(path, {"enabled": True, "mode": 0, "default_channel_ids": defaults,
+                                    "prompts": prompts}, REASON)
+                self.say("  + вопросы новичкам: уведомления и на чём играет")
+            self.state["once"]["onboarding"] = 2
+            self.save()
+        except ApiError as e:
+            self.notes.append("Не настроились вопросы для новичков (Настройки сервера → Адаптация). Сервер работает и "
+                              f"без них, но роли для уведомлений придётся выдавать самому. ({explain(e)})")
+
+    def invite(self):
+        code = self.state.get("invite")
+        if code:
+            try:
+                self.api.get(f"/invites/{code}")
+                return
+            except ApiError as e:
+                if e.status != 404:
+                    raise
+        cid = self.state["channels"].get("start")
+        if cid in self.live:
+            try:
+                inv = self.api.post(f"/channels/{cid}/invites", {"max_age": 0, "max_uses": 0, "unique": True}, REASON)
+                self.state["invite"] = inv["code"]
+                self.save()
+            except (ApiError, Unclear) as e:
+                self.notes.append(f"Не создалось приглашение: сделай его сам кнопкой «Пригласить». ({explain(e)})")
+
+    # ------------------------------------------------------------ всё вместе
+
+    def run(self) -> bool:
+        self.say("\nРоли")
+        self.roles()
+        self.say("Каналы")
+        for k in ("cat-info", "start", "cat-events", "contests", "cat-talk", "chat", "chat-en", "lfg", "clips", "art",
+                  "voice-1", "voice-2", "cat-help", "help", "cat-staff", "staff", "modlog", "links"):
+            self.channel(k)
+        self.say("Настройки сервера")
+        self.settings()
+        for k in ("news", "updates", "about", "entries", "bugs", "ideas"):
+            self.channel(k)
+        self.owner()
+        self.say("Картинки")
+        self.look()
+        self.say("Тексты")
+        self.messages()
+        self.say("Автомодерация")
+        self.automod()
+        self.say("Знакомство с сервером")
+        self.onboarding()
+        self.invite()
+        return self.verify()
+
+    def verify(self) -> bool:
+        """Читает сервер заново и сверяет с тем, что должно быть."""
+        self.live = {c["id"]: c for c in self.api.get(f"/guilds/{self.gid}/channels")}
+        want = [(k, n, a) for k, n, _, _, a, _ in CHANNELS if self.state["channels"].get(k)]
+        missing = [n for k, n, _ in want if self.state["channels"][k] not in self.live]
+        exposed = [n for k, n, a in want if a == "staff" and self.state["channels"][k] in self.live
+                   and not self._hidden(self.live[self.state["channels"][k]])]
+        for n in exposed:
+            self.notes.append(f"ВАЖНО: «{n}» видят все участники. Закрой его: Настроить канал → Права доступа.")
+        if missing:
+            self.say("  • на сервере нет: " + ", ".join(missing))
+        self.say(f"\nПроверка: на месте {len(want) - len(missing)} из {len(want)} разделов и каналов.")
+        return not exposed

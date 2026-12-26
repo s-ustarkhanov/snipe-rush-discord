@@ -1,0 +1,281 @@
+"""Чтение настроек и текстов из папки texts."""
+from __future__ import annotations
+
+import configparser
+import datetime as dt
+import hashlib
+import json
+import os
+import re
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TEXTS = os.path.join(ROOT, "texts")
+FOOTER = "Автоматическое сообщение бота · Automated message"
+
+
+class TextError(Exception):
+    """Ошибка в настройках или текстах, которую человек может поправить сам."""
+
+
+def _yes(v: str) -> bool:
+    return v.strip().lower() in ("yes", "y", "да", "1", "true", "on")
+
+
+class Settings:
+    def __init__(self, path=None):
+        path = path or os.path.join(ROOT, "settings.ini")
+        cp = configparser.ConfigParser(interpolation=None, delimiters=("=",))
+        cp.optionxform = str   # чтобы названия кнопок не теряли заглавные буквы
+        try:
+            with open(path, encoding="utf-8-sig") as f:
+                cp.read_file(f)
+            s = cp["server"]
+        except (OSError, configparser.Error, KeyError, UnicodeDecodeError) as e:
+            raise TextError(f"Не читается settings.ini: {e}") from None
+        self.game = s.get("game_name", "").strip()
+        self.link = s.get("game_link", "").strip()
+        self.texts = s.get("texts", "").strip()
+        self.english = _yes(s.get("english", "yes"))
+        self.voice = _yes(s.get("voice", "no"))
+        self.block_swearing = _yes(s.get("block_swearing", "yes"))
+        try:
+            self.offset = float(s.get("utc_offset", "4").replace(",", "."))
+        except ValueError:
+            raise TextError("В settings.ini строка utc_offset должна быть числом, например 4") from None
+        if not -12 <= self.offset <= 14:
+            raise TextError("В settings.ini строка utc_offset должна быть от -12 до 14")
+        if not self.game:
+            raise TextError("В settings.ini не заполнено название игры: game_name")
+        if self.link and not self.link.startswith("https://www.roblox.com/"):
+            raise TextError("Ссылка game_link в settings.ini должна начинаться с https://www.roblox.com/")
+        self.links = [("🎮 Играть · Play", self.link)] if self.link else []
+        for name, url in (cp.items("links") if cp.has_section("links") else []):
+            url = url.strip()
+            if not url:
+                continue
+            if not re.match(r"^https://[^\s]+$", url) or len(url) > 512:
+                raise TextError(f"В settings.ini в разделе links адрес у «{name}» должен начинаться с https://")
+            self.links.append((name.strip()[:80], url))
+        if len(self.links) > 25:
+            raise TextError("В settings.ini в разделе links может быть не больше 24 ссылок")
+        self.dir = os.path.join(TEXTS, self.texts)
+        if not self.texts or not os.path.isdir(self.dir):
+            raise TextError(f"Нет папки с текстами texts/{self.texts}. Проверь строку texts в settings.ini")
+
+    @property
+    def tz(self):
+        return dt.timezone(dt.timedelta(hours=self.offset))
+
+
+def _read(path: str) -> str:
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            return f.read().replace("\r\n", "\n")
+    except (OSError, UnicodeDecodeError) as e:
+        raise TextError(f"Не читается файл {os.path.relpath(path, ROOT)}: {e}. "
+                        "В Блокноте сохраняй его в кодировке UTF-8.") from None
+
+
+class Doc:
+    """Один файл: сверху строки «ключ: значение», дальше разделы === RU / === EN / === POLL."""
+
+    def __init__(self, path: str):
+        self.path = path
+        self.name = os.path.splitext(os.path.basename(path))[0]
+        parts = re.split(r"^=== ", _read(path), flags=re.M)
+        self.meta = dict(re.findall(r"^(\w+):[ \t]*(.*?)[ \t]*$", parts[0], flags=re.M))
+        self.sections = {}
+        for p in parts[1:]:
+            head, _, body = p.partition("\n")
+            kind, _, title = head.partition(":")
+            self.sections[kind.strip().upper()] = (title.strip(), body.strip("\n"))
+        if not set(self.sections) & {"RU", "POLL"}:
+            raise TextError(f"В файле {self.name}.txt нет раздела === RU: или === POLL:")
+
+
+class Texts:
+    def __init__(self, st: Settings):
+        self.st = st
+
+    def _common(self, name):
+        # Файл в папке игры важнее общего.
+        own = os.path.join(self.st.dir, name + ".txt")
+        return own if os.path.exists(own) else os.path.join(TEXTS, "common", name + ".txt")
+
+    def topics(self) -> dict:
+        out = {}
+        for path in (os.path.join(TEXTS, "common", "topics.txt"), os.path.join(self.st.dir, "topics.txt")):
+            if os.path.exists(path):
+                for line in _read(path).splitlines():
+                    k, sep, v = line.partition(":")
+                    if sep:
+                        out[k.strip()] = v.strip().replace("⏎", "\n")
+        return out
+
+    def info(self) -> list:
+        """[(ключ сообщения, канал, Doc, закрепить)] в том порядке, в каком они публикуются."""
+        out = [("welcome", "start", Doc(self._common("welcome")), False),
+               ("rules", "start", Doc(self._common("rules")), False)]
+        if self.st.links:
+            out.append(("links", "links", Doc(self._common("links")), False))
+        for f in sorted(os.listdir(self.st.dir)):
+            if re.match(r"about-.*\.txt$", f):
+                out.append((f[:-4], "about", Doc(os.path.join(self.st.dir, f)), False))
+        out += [("lfg", "lfg", Doc(self._common("lfg")), True),
+                ("clips", "clips", Doc(self._common("clips")), True),
+                ("art", "art", Doc(self._common("art")), True),
+                ("contests", "contests", Doc(self._common("contests")), True),
+                ("help", "help", Doc(self._common("help")), False),
+                ("staff", "staff", Doc(self._common("staff")), True)]
+        return out
+
+    def posts(self) -> list:
+        d = os.path.join(self.st.dir, "posts")
+        files = sorted(f for f in (os.listdir(d) if os.path.isdir(d) else []) if f.endswith(".txt"))
+        docs = [Doc(os.path.join(d, f)) for f in files]
+        for p in docs[1:]:
+            if not p.meta.get("day", "").isdigit():
+                raise TextError(f"В посте {p.name}.txt нужна строка day: с числом дней от открытия")
+            if not re.match(r"^([01]?\d|2[0-3]):[0-5]\d$", p.meta.get("time", "18:00")):
+                raise TextError(f"В посте {p.name}.txt время должно быть таким: time: 18:00")
+        return docs
+
+    def post_time(self, doc: Doc, launch: dt.datetime) -> dt.datetime:
+        h, m = map(int, doc.meta.get("time", "18:00").split(":"))
+        day = launch.astimezone(self.st.tz).date() + dt.timedelta(days=int(doc.meta["day"]))
+        return dt.datetime(day.year, day.month, day.day, h, m, tzinfo=self.st.tz)
+
+    # ------------------------------------------------ сборка сообщения Discord
+
+    def fill(self, s: str, state: dict, now: dt.datetime | None = None, plain=False, extra=None) -> str:
+        """Подставляет название, ссылку, каналы, роли и время. plain: для показа в окне."""
+        for k, v in (extra or {}).items():
+            s = s.replace("{" + k + "}", v[1] if plain and isinstance(v, tuple) else v[0] if isinstance(v, tuple) else v)
+        link = self.st.link
+        s = re.sub(r"\{\?link\}\n?(.*?)\{/link\}\n?", lambda m: m[1] if link else "", s, flags=re.S)
+        s = s.replace("{game}", self.st.game).replace("{link}", link)
+
+        def chan(m):
+            key = m[1]
+            if key == "chat-en" and not self.st.english:
+                key = "chat"
+            cid = state.get("channels", {}).get(key)
+            if plain or not cid:
+                return "#" + key
+            return f"<#{cid}>"
+
+        def role(m):
+            if m[1] == "bot" and state.get("bot") and not plain:
+                return f"<@{state['bot']}>"
+            rid = state.get("roles", {}).get(m[1])
+            return f"<@&{rid}>" if rid and not plain else "@" + m[1]
+
+        def when(m):
+            t = self.next_saturday(int(m[1]), int(m[2]), now)
+            return t.strftime("%d.%m %H:%M") if plain else f"<t:{int(t.timestamp())}:F>"
+
+        s = re.sub(r"\{#([\w-]+)\}", chan, s)
+        s = re.sub(r"\{@([\w-]+)\}", role, s)
+        s = re.sub(r"\{saturday (\d{1,2}):(\d\d)\}", when, s)
+        left = re.search(r"\{[#@?/]?[a-z][^}\n]*\}", s)
+        if left:
+            raise TextError(f"Не понимаю вставку {left[0]} в тексте. Проверь, нет ли опечатки.")
+        return s
+
+    def next_saturday(self, h, m, now=None):
+        now = (now or dt.datetime.now(dt.timezone.utc)).astimezone(self.st.tz)
+        t = now.replace(hour=h, minute=m, second=0, microsecond=0)
+        t += dt.timedelta(days=(5 - now.weekday()) % 7)
+        # Меньше трёх часов до начала: люди не успеют увидеть, берём следующую субботу.
+        return t + dt.timedelta(days=7) if t - now < dt.timedelta(hours=3) else t
+
+    def message(self, doc: Doc, state: dict, now=None, extra=None) -> dict:
+        msg = {"allowed_mentions": {"parse": []}}
+        ping = doc.meta.get("ping", "no").lower()
+        if ping not in ("no", "news", "play", "events"):
+            raise TextError(f"В файле {doc.name}.txt строка ping: может быть no, news, play или events")
+        rid = state.get("roles", {}).get(ping)
+        if rid:
+            msg["content"] = f"<@&{rid}>"
+            msg["allowed_mentions"] = {"roles": [rid]}
+        if "POLL" in doc.sections:
+            title, body = doc.sections["POLL"]
+            lines = [x.strip() for x in body.splitlines() if x.strip()]
+            hours = 168
+            if lines and lines[0].startswith("hours:"):
+                hours = int(lines.pop(0).split(":")[1])
+            answers = []
+            for x in lines:
+                emoji, _, text = x.partition(" ")
+                answers.append({"poll_media": {"text": text.strip(), "emoji": {"name": emoji}}})
+            if not 2 <= len(answers) <= 10 or any(not 1 <= len(a["poll_media"]["text"]) <= 55 for a in answers):
+                raise TextError(f"В опросе {doc.name}.txt нужно от 2 до 10 ответов, каждый до 55 знаков")
+            if len(title) > 300 or not 1 <= hours <= 768:
+                raise TextError(f"В опросе {doc.name}.txt вопрос до 300 знаков, hours от 1 до 768")
+            msg["poll"] = {"question": {"text": title}, "answers": answers, "duration": hours,
+                           "allow_multiselect": False}
+            return msg
+        color = int(doc.meta.get("color", "5B8CFF"), 16)
+        embeds = []
+        if doc.meta.get("image"):
+            path = os.path.join(TEXTS, "images", doc.meta["image"])
+            if not re.match(r"^[\w-]+\.(jpg|jpeg|png)$", doc.meta["image"], re.A) or not os.path.exists(path):
+                raise TextError(f"Для {doc.name}.txt нет картинки texts/images/{doc.meta['image']}. "
+                                "Имя файла латиницей, формат jpg или png.")
+            if os.path.getsize(path) > 8_000_000:
+                raise TextError(f"Картинка {doc.meta['image']} больше 8 МБ, уменьши её")
+            embeds.append({"image": {"url": "attachment://" + doc.meta["image"]}, "color": color})
+            msg["_files"] = [path]
+            msg["attachments"] = [{"id": "0", "filename": doc.meta["image"]}]
+        for lang in ("RU", "EN"):
+            if lang not in doc.sections or (lang == "EN" and not self.st.english):
+                continue
+            title, body = doc.sections[lang]
+            e = {"title": self.fill(title, state, now, True, extra),
+                 "description": self.fill(body, state, now, extra=extra).strip(), "color": color}
+            if len(e["title"]) > 256 or len(e["description"]) > 4096:
+                raise TextError(f"Файл {doc.name}.txt слишком длинный: раздел {lang} больше 4096 знаков")
+            embeds.append(e)
+        embeds[-1]["footer"] = {"text": FOOTER}
+        if sum(len(e.get("title", "")) + len(e.get("description", "")) for e in embeds) + len(FOOTER) > 6000:
+            raise TextError(f"Файл {doc.name}.txt слишком длинный: вместе с английским больше 6000 знаков")
+        msg["embeds"] = embeds
+        buttons = {"play": self.st.links[:1] if self.st.link else [], "all": self.st.links}.get(doc.meta.get("buttons", ""), [])
+        # Кнопки-ссылки открывает сам Discord, поэтому работают без запущенного бота.
+        rows = [{"type": 1, "components": [{"type": 2, "style": 5, "label": n, "url": u} for n, u in buttons[i:i + 5]]}
+                for i in range(0, len(buttons), 5)]
+        if rows:
+            msg["components"] = rows
+        return msg
+
+    @staticmethod
+    def title(msg: dict) -> str:
+        if "poll" in msg:
+            return msg["poll"]["question"]["text"]
+        return next(e["title"] for e in msg["embeds"] if e.get("title"))
+
+    def preview(self, doc: Doc, state: dict, now=None, extra=None) -> str:
+        self.message(doc, state, now, extra)  # заодно проверит длину и вставки
+        out = []
+        for kind, (title, body) in doc.sections.items():
+            if kind == "EN" and not self.st.english:
+                continue
+            if kind == "POLL":
+                body = re.sub(r"^hours:.*\n", "", body)
+            label = {"RU": "по-русски", "EN": "по-английски", "POLL": "опрос"}.get(kind, kind)
+            out.append(f"[{label}] {self.fill(title, state, now, True, extra)}\n{self.fill(body, state, now, True, extra).strip()}")
+        ping = {"news": "роль «Новости» получит уведомление", "play": "роль «Играть» получит уведомление",
+                "events": "роль «Конкурсы» получит уведомление"}
+        if doc.meta.get("image"):
+            out.insert(0, f"[картинка: {doc.meta['image']}]")
+        out.append("Уведомление: " + ping.get(doc.meta.get("ping", "no").lower(), "никого не зовём"))
+        return "\n\n".join(out)
+
+
+def fingerprint(msg: dict) -> str:
+    h = hashlib.sha256(json.dumps({k: v for k, v in msg.items() if k != "_files"}, sort_keys=True,
+                                  ensure_ascii=False).encode())
+    for path in msg.get("_files", []):
+        with open(path, "rb") as f:
+            h.update(f.read())
+    return h.hexdigest()[:20]

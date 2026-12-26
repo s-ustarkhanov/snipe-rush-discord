@@ -1,0 +1,11 @@
+day: 2
+time: 18:00
+ping: no
+=== POLL: Какой режим лучший? · Which mode is the best?
+hours: 168
+🔫 Hook FFA
+🏆 Gun Game
+⚔️ Дуэли · Duels
+👥 Командный бой · Team fight
+🚩 Захват флага · Capture the flag
+🎯 Тир · Shooting range

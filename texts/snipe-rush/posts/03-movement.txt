@@ -1,0 +1,21 @@
+day: 4
+time: 18:00
+ping: no
+color: FFBE46
+image: movement.jpg
+=== RU: 💨 Стоишь на месте, значит ты мишень
+Три связки, которые стоит отработать в **Тире**:
+
+**1. Подкат и прыжок.** `Shift` → `C` → `Пробел`. Прыжок отменяет подкат, и темп не теряется.
+**2. Крюк и выстрел.** `Q` в стену над врагом, стреляй в полёте.
+**3. Двойной прыжок из-за угла.** `Пробел ×2`: враг целится туда, где ты только что стоял.
+
+Есть своя связка? Покажи в {#clips}.
+=== EN: 💨 Standing still makes you a target
+Three moves worth practicing in the **Shooting range**:
+
+**1. Slide and jump.** `Shift` → `C` → `Space`. The jump cancels the slide and keeps your pace.
+**2. Hook and shoot.** `Q` into a wall above the enemy, then fire mid-flight.
+**3. Double jump around a corner.** `Space ×2`: they'll be aiming where you just stood.
+
+Got a move of your own? Show it in {#clips}.

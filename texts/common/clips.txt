@@ -1,0 +1,8 @@
+color: B07CFF
+image: clips.jpg
+=== RU: 📸 Скриншоты и клипы
+Кидай сюда смешные моменты, победы в последнюю секунду и странные падения.
+Если на картинке виден чужой ник или чат, лучше его закрасить.
+=== EN: 📸 Screenshots and clips
+Share funny moments, last-second wins and weird falls.
+If someone else's name or chat is visible, please blur it.

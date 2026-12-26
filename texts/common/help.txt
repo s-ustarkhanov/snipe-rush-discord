@@ -1,0 +1,32 @@
+color: FF6B6B
+image: help.jpg
+=== RU: 🛟 Личное обращение
+Твоё сообщение увидят только ты и модераторы.
+
+🚨 **Читер или нарушитель:** ник, режим, время и видео
+⚖️ **Вопрос про бан:** ник и почему не согласен
+🛒 **Покупка не пришла:** ник, что и когда купил
+🕳️ **Дыра в игре:** как её повторить
+
+**Как написать**
+1. Нажми значок веток вверху этого канала.
+2. Нажми **Создать** и назови тему, например «Читер, дуэль».
+3. Опиши, что случилось, и приложи видео или скриншот.
+
+Отвечаем не сразу, но читаем всё. **Не присылай пароли и коды.**
+Если тебе угрожают или просят личные фото, сразу пожалуйся в Discord (зажми сообщение → «Пожаловаться») и расскажи взрослому, которому доверяешь.
+=== EN: 🛟 Private report
+Only you and the moderators will see your message.
+
+🚨 **Cheater or rule breaker:** username, mode, time and a video
+⚖️ **Ban appeal:** username and why you disagree
+🛒 **Missing purchase:** username, what you bought and when
+🕳️ **Exploit in the game:** how to repeat it
+
+**How to write**
+1. Tap the threads icon at the top of this channel.
+2. Tap **Create** and name it, for example "Cheater, duel".
+3. Say what happened and add a video or screenshot.
+
+Replies take time, but every report is read. **Never send passwords or codes.**
+If someone threatens you or asks for private photos, report it to Discord right away (hold the message → Report) and tell an adult you trust.

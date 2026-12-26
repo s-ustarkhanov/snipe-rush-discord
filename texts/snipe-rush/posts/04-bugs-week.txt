@@ -1,0 +1,14 @@
+day: 7
+time: 18:00
+ping: news
+color: 4CC38A
+=== RU: 🐞 Неделя с открытия: что поправить?
+Сейчас полезнее всего сообщения о том, что мешает играть: крюк не цепляется, застрял на карте, выстрел не засчитался, лагает, не пришла награда.
+
+Напиши в {#bugs}: режим, карта, устройство. Если такой баг уже есть, поставь 👍 под ним.
+А если чего-то не хватает, тебе в {#ideas}.
+=== EN: 🐞 One week in: what should be fixed?
+Right now the most useful reports are about things that get in your way: the hook won't grab, you got stuck on a map, a shot didn't count, lag, a missing reward.
+
+Post in {#bugs} with the mode, map and device. If the bug is already there, add 👍.
+Missing something? Head to {#ideas}.

@@ -1,0 +1,14 @@
+color: FFD84D
+image: lfg.jpg
+=== RU: ⚔️ Как собрать команду
+Напиши режим, сколько людей нужно и свой ник в Roblox. Например:
+> 3v3, нужны двое, ник ТвойНик, играю до 21:00
+
+Собрались? Удали сообщение, чтобы другие не ждали.
+Чтобы позвать всех, кто хочет играть, упомяни {@play}. Роль берётся в разделе **Каналы и роли**.
+=== EN: ⚔️ How to find teammates
+Post the mode, how many players you need and your Roblox username. For example:
+> 3v3, need two, YourName, playing for an hour
+
+Got your team? Delete your message so others don't wait.
+To call everyone who wants to play, mention {@play}. Get the role in **Channels & Roles**.

@@ -1,0 +1,21 @@
+day: 10
+time: 18:00
+ping: no
+color: FF8C3C
+image: rifles.jpg
+=== RU: 🏆 Gun Game: последнее убийство ножом
+За каждое убийство новая винтовка, а закончить нужно ножом. Поэтому гонку часто решает последний шаг.
+
+**1. Не прячься в начале.** Каждая минута без убийства отдаёт лидерство.
+**2. Дошёл до ножа? Подлетай на крюке.** `Q`, потом сразу `F`.
+**3. Кто-то уже с ножом?** Держи дистанцию и не подпускай его к себе.
+
+Чем закончился твой самый обидный Gun Game? Расскажи в {#chat}.
+=== EN: 🏆 Gun Game: the last kill is a knife
+Every kill gives you a new rifle, and you have to finish with a knife. So the last step often decides the race.
+
+**1. Don't hide early.** Every minute without a kill gives the lead away.
+**2. Reached the knife? Fly in on the hook.** `Q`, then `F` right away.
+**3. Someone else has the knife?** Keep your distance and don't let them close in.
+
+How did your most painful Gun Game end? Tell us in {#chat-en}.

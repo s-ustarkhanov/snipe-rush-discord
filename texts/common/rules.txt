@@ -1,0 +1,32 @@
+color: FFB43C
+image: rules.jpg
+=== RU: 📜 Правила
+**1. Возраст.** Discord разрешён с 13 лет, а в некоторых странах позже. Если тебе меньше, играй в Roblox, а сюда приходи потом.
+**2. Уважение.** Без оскорблений, травли, угроз и нападок на национальность, веру, внешность или пол.
+**3. Личное остаётся личным.** Не публикуй имя, адрес, школу, телефон и чужие фото. Ни у кого их не проси.
+**4. Без взрослого и жестокого контента.** Здесь много подростков.
+**5. Без спама и рекламы.** Никаких приглашений на другие серверы, рассылок в личку и накруток.
+**6. Без обмана.** «Бесплатные робуксы», продажа аккаунтов и просьбы ввести пароль всегда обман.
+**7. Без читов.** Не делись эксплойтами. Нашёл дыру в игре? Напиши в {#help}, а не в общий чат.
+**8. Пиши по теме канала.** Так тебя быстрее увидят.
+
+**Что бывает за нарушения:** удалённое сообщение, потом тайм-аут, потом бан. За угрозы, мошенничество и взрослый контент бан сразу.
+
+**Команда игры никогда не попросит твой пароль, код из письма или робуксы.** Если кто-то просит, это мошенник.
+
+Увидел нарушение? {#help}. На угрозы и опасные сообщения жалуйся ещё и самому Discord: зажми сообщение или нажми на него правой кнопкой и выбери «Пожаловаться».
+=== EN: 📜 Rules
+**1. Age.** Discord is for people aged 13 and up, and older in some countries. If you're younger, enjoy the game on Roblox and join us later.
+**2. Respect.** No insults, bullying, threats or attacks on nationality, religion, looks or gender.
+**3. Keep private things private.** Don't post names, addresses, schools, phone numbers or other people's photos. Don't ask for them.
+**4. No adult or gory content.** Many people here are teens.
+**5. No spam or ads.** No invites to other servers and no mass DMs.
+**6. No scams.** "Free Robux", account sales and requests for your password are always scams.
+**7. No cheats.** Don't share exploits. Found a hole in the game? Tell us in {#help}, not in public chat.
+**8. Stay on topic.** People will find your message faster.
+
+**What happens if you break them:** message removed, then a timeout, then a ban. Threats, scams and adult content mean an instant ban.
+
+**The team will never ask for your password, an email code or Robux.** Anyone who does is a scammer.
+
+Saw something wrong? {#help}. For threats or dangerous messages, also report to Discord itself: hold or right-click the message and choose Report.

@@ -1,0 +1,22 @@
+color: DC3C6E
+image: contest.jpg
+=== RU: 🏆 Как проходят конкурсы
+1. Здесь выходит пост: что сделать, до какого числа и какой приз.
+2. Работу приноси в {#entries}, одна тема на человека.
+3. Голосуем реакцией 👍. За себя голос не считается.
+4. Итоги выходят здесь же, победитель получает роль и приз в игре.
+
+**Правила.** Участие бесплатное, покупать ничего не нужно. Работа должна быть твоей. Накрутка голосов и вторые аккаунты: дисквалификация. Последнее слово за командой игры.
+Discord и Roblox конкурсы не проводят и за них не отвечают.
+
+Чтобы не пропустить, возьми роль {@events} в разделе **Каналы и роли**.
+=== EN: 🏆 How contests work
+1. A post appears here: what to do, the deadline and the prize.
+2. Bring your entry to {#entries}, one post per person.
+3. We vote with 👍. Votes for yourself don't count.
+4. Results are posted here. The winner gets a role and an in-game prize.
+
+**Rules.** Free to enter, nothing to buy. Your entry must be your own work. Fake votes and alt accounts get you disqualified. The team has the final say.
+Discord and Roblox don't run or sponsor these contests.
+
+Don't miss out: get the {@events} role in **Channels & Roles**.

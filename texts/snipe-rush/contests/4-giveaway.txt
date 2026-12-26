@@ -1,0 +1,14 @@
+kind: giveaway
+ping: events
+color: DC3C6E
+image: giveaway.jpg
+=== RU: 🎁 Розыгрыш
+Нажми 🎉 под этим постом, и ты участвуешь. Победителя бот выберет случайно среди тех, кто остался на сервере.
+
+**Приз:** {prize}
+**Участвовать можно до:** {deadline}
+=== EN: 🎁 Giveaway
+Tap 🎉 under this post to enter. The bot picks a random winner among members who are still on the server.
+
+**Prize:** {prize_en}
+**Enter before:** {deadline}

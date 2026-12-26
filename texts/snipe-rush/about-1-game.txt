@@ -1,0 +1,47 @@
+color: 5AAAFF
+buttons: play
+image: about.jpg
+=== RU: 🪝 {game}
+**Быстрый снайперский шутер в Roblox. Один выстрел решает всё.**
+Лети на крюке, скользи, отменяй подкат прыжком и снимай врага в воздухе. Без перезарядки и долгого ожидания: нажал «Играть» и ты в бою.
+
+**🎮 Режимы**
+🔫 **Hook FFA:** каждый сам за себя
+🏆 **Gun Game:** новая винтовка за каждое убийство, последнее ножом
+⚔️ **Дуэли** 1v1, 2v2, 3v3: до пяти побед
+👥 **Командный бой** 5v5: первые до 60 убийств
+🚩 **Захват флага** 5v5: принеси чужой флаг три раза
+🎯 **Тир:** тренируйся спокойно
+
+**🗺️ 16 карт**
+От маленьких арен для дуэлей до огромных полей для команд: сад, неон, порт, старый город, вокзал, каньон и другие.
+
+**🔪 Скины**
+• Больше 150 скинов на винтовки и ножи, есть анимированные
+• У редких наборов свои звуки и анимации
+• Кейсы, ежедневные награды, задания и сезон на 40 уровней
+
+**👑 Топ месяца**
+Больше всех убийств за месяц? Забирай **50 000 монет**.
+=== EN: 🪝 {game}
+**A fast sniper shooter on Roblox. One shot decides everything.**
+Fly on your hook, slide, cancel the slide with a jump and take enemies down mid-air. No reloading and no long waits: press Play and you're in the fight.
+
+**🎮 Modes**
+🔫 **Hook FFA:** everyone for themselves
+🏆 **Gun Game:** a new rifle for every kill, the last one with a knife
+⚔️ **Duels** 1v1, 2v2, 3v3: first to five wins
+👥 **Team fight** 5v5: first to 60 kills
+🚩 **Capture the flag** 5v5: bring the enemy flag home three times
+🎯 **Shooting range:** practice in peace
+
+**🗺️ 16 maps**
+From small duel arenas to huge team fields: garden, neon, port, old town, train station, canyon and more.
+
+**🔪 Skins**
+• Over 150 rifle and knife skins, some of them animated
+• Rare sets have their own sounds and animations
+• Cases, daily rewards, quests and a 40-level season
+
+**👑 Top of the month**
+Most kills this month? You get **50,000 coins**.

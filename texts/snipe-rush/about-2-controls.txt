@@ -1,0 +1,27 @@
+color: FFBE46
+=== RU: ⌨️ Управление и первые шаги
+`Q` крюк
+`C` подкат
+`Пробел ×2` двойной прыжок
+`Shift` бег
+`F` быстрый удар ножом
+`V` осмотр оружия
+📱 На телефоне есть помощь прицела и автоогонь.
+
+**Если играешь впервые**
+1. Зайди в **Тир** и привыкни к крюку: никто не мешает.
+2. Попробуй связку: бег → подкат `C` → прыжок. Прыжок отменяет подкат, и ты не теряешь темп.
+3. Потом **Hook FFA**: там не нужна команда и нет давления счёта.
+=== EN: ⌨️ Controls and first steps
+`Q` hook
+`C` slide
+`Space ×2` double jump
+`Shift` sprint
+`F` quick knife hit
+`V` inspect weapon
+📱 On phones you get aim assist and auto-fire.
+
+**If you're new**
+1. Open the **Shooting range** and get used to the hook with nobody in your way.
+2. Try this chain: sprint → slide `C` → jump. The jump cancels the slide and keeps your pace.
+3. Then **Hook FFA**: no team to let down and no pressure.

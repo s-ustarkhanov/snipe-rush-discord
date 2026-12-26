@@ -1,0 +1,48 @@
+name: Бот Discord
+
+on:
+  push:
+    branches: [main]
+    paths: ["tasks/**", ".github/workflows/bot.yml"]
+  schedule:
+    - cron: "23 * * * *"   # посты по плану и команды из Discord
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bot
+  cancel-in-progress: false
+
+jobs:
+  bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Память бота
+        run: |
+          if git fetch -q --depth 1 origin state; then
+            git worktree add -q --detach _state FETCH_HEAD
+          else
+            git worktree add -q --detach _state HEAD
+            cd _state
+            git checkout -q --orphan state
+            git rm -rfq .
+          fi
+      - name: Работа
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          BOT_STATE_DIR: ${{ github.workspace }}/_state
+          PYTHONUTF8: "1"
+        run: python3 app/cloud.py
+      - name: Сохранить память
+        if: always()
+        working-directory: _state
+        run: |
+          rm -f lock
+          git add -A
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Память бота"
+          git push -q origin HEAD:state

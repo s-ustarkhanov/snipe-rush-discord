@@ -1,0 +1,22 @@
+kind: vote
+ping: events
+color: DC3C6E
+image: contest-map.jpg
+=== RU: 🗺️ Конкурс: придумай карту
+Какой карты не хватает? Опиши место, для какого режима она и где на ней интересно летать на крюке. Рисунок или схема помогут.
+
+**Как участвовать:** выложи идею в {#entries} с меткой «Карта».
+**Голосование:** реакция 👍 на работе.
+**Приз:** {prize}
+**Принимаем до:** {deadline}
+
+Лучшую идею разработчик может добавить в игру, но не обещает этого заранее.
+=== EN: 🗺️ Contest: design a map
+What map is missing? Describe the place, the mode it's for and where the hook makes it fun. A sketch helps.
+
+**How to enter:** post your idea in {#entries} with the Map tag.
+**Voting:** 👍 on the entry.
+**Prize:** {prize_en}
+**Open until:** {deadline}
+
+The developer may add the best idea to the game, but can't promise it.
