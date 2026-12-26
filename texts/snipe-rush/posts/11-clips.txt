@@ -6,8 +6,8 @@ image: clips.jpg
 === RU: 📸 Покажи свой лучший выстрел
 Кидай в {#clips} момент, которым гордишься: снял врага в воздухе, отыграл дуэль с 0:4, влетел с ножом через полкарты.
 
-Нужен чистый клип: без музыки и монтажа, смонтируем сами. Подпиши свой ник в Roblox, за хорошие клипы можем наградить в игре.
+Нужен чистый клип: без музыки, монтажа и склеек, чтобы было видно, что момент настоящий. Подпиши свой ник в Roblox, за хорошие клипы можем наградить в игре.
 === EN: 📸 Show us your best shot
 Drop the moment you're proud of in {#clips}: a mid-air kill, a duel comeback from 0:4, a knife run across half the map.
 
-Pure clips only: no music, no editing, we'll edit them ourselves. Add your Roblox username, we may reward good clips in the game.
+Pure clips only: no music, no editing, no cuts, so we can see the moment is real. Add your Roblox username, we may reward good clips in the game.

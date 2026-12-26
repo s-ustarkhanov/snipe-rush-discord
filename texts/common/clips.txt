@@ -6,11 +6,12 @@ image: clips.jpg
 > дуэль 1v1, последний выстрел
 
 **Обязательные условия**
-• Чистый клип: без музыки, монтажа, эффектов и надписей. Смонтируем сами.
+• Чистый клип: без музыки, монтажа, эффектов и надписей.
+• Одним куском, без склеек, ускорения и пропуска кадров: так видно, что момент настоящий.
 • Клип снят тобой в {game}.
 • Файл не влезает? Вставь ссылку на видео.
 
-Выкладывая клип, ты разрешаешь нам смонтировать его и показать в роликах об игре.
+Выкладывая клип, ты разрешаешь показать его в роликах об игре.
 Нравится чужой момент? Поставь реакцию, так мы быстрее его заметим.
 === EN: 📸 Drop your best moment
 We may reward good clips in the game. Write your Roblox username and add the clip:
@@ -18,9 +19,10 @@ We may reward good clips in the game. Write your Roblox username and add the cli
 > 1v1 duel, last shot
 
 **Must have**
-• A pure clip: no music, no editing, no effects, no text. We'll edit it ourselves.
+• A pure clip: no music, no editing, no effects, no text.
+• One continuous take, no cuts, speed-ups or frame skips, so we can see the moment is real.
 • Recorded by you in {game}.
 • File too big? Paste a link to the video.
 
-By posting a clip you let us edit it and show it in videos about the game.
+By posting a clip you let us show it in videos about the game.
 Like someone's moment? React to it so we notice it sooner.
