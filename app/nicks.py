@@ -1,16 +1,19 @@
 """Ники в Roblox: игрок пишет свой ник в канал, бот проверяет его и сообщает разработчику, кому какой приз выдать."""
 from __future__ import annotations
 
+import datetime as dt
 import json
 import re
 import urllib.request
 
 from levels import _key
-from posts import Posts
+from posts import Posts, utcnow
 
 OK, NO = "%E2%9C%85", "%E2%9D%93"   # ✅ и ❓
-MISS = {"ru": "Не нашёл такой ник в Roblox. Напиши только ник, без @ и других слов.",
-        "en": "I can't find that Roblox username. Send just the username, without @ or other words."}
+MISS = ("Не нашёл такой ник в Roblox. Напиши только ник, без @ и других слов.\n"
+        "I can't find that Roblox username. Send just the username, without @ or other words.")
+ASK = ("напиши сюда свой ник в Roblox, одним словом: на него приходят призы.\n"
+       "Send your Roblox username here, one word: that's where prizes go.")
 
 
 def roblox_user(name: str) -> dict | None:
@@ -24,7 +27,7 @@ def roblox_user(name: str) -> dict | None:
 
 
 def _say(p: Posts, owed: dict, nick: dict):
-    p._tell(f"🎁 Выдай приз в игре: ник **{nick['name']}** (id {nick['id']}), {owed['prize']}. За что: {owed['why']}.")
+    p._tell(f"🎁 Выдай приз в игре: ник **{nick['name']}** (id {nick['id']}), {owed['prize']}. За что: {owed['why']}.", "prizes")
 
 
 def owe(p: Posts, uid: str, prize: str, why: str) -> bool:
@@ -39,37 +42,54 @@ def owe(p: Posts, uid: str, prize: str, why: str) -> bool:
     return bool(nick)
 
 
-def run(p: Posts) -> int:
-    marks, nicks, n = p.state.setdefault("nick_after", {}), p.state.setdefault("nicks", {}), 0
-    for lang in p.texts.st.langs:
-        cid = p.state["channels"].get(f"nick.{lang}")
-        if cid not in p.b.live:
-            continue
-        page = p.api.get(f"/channels/{cid}/messages?limit=100&after={marks.get(cid, '0')}")
-        for m in sorted(page, key=lambda m: int(m["id"])):
-            if not m["author"].get("bot") and m.get("type", 0) in (0, 19):
-                if not m.get("content") and not m.get("attachments"):   # Discord скрывает текст от бота
-                    if not p.state.get("intent_told"):
-                        p.state["intent_told"] = True
-                        p._tell("Я не вижу текст сообщений, поэтому не могу прочитать ники. На странице бота в Discord "
-                                "Developer Portal, раздел Bot, включи Message Content Intent.")
-                    p.b.save()
-                    return n
-                g = re.fullmatch(r"\W*?@?(\w{3,20})\W*", m["content"].strip(), re.A)
-                try:
-                    nick = roblox_user(g[1]) if g else None
-                except (OSError, ValueError, KeyError):
-                    break   # Roblox не ответил: вернёмся к этому сообщению в следующий раз
-                p.api.put(f"/channels/{cid}/messages/{m['id']}/reactions/{OK if nick else NO}/@me")
-                if nick:
-                    k = _key(p, m["author"]["id"])
-                    nicks[k], n = nick, n + 1
-                    for row in p.state.get("owed", {}).pop(k, []):
-                        _say(p, row, nick)
-                else:
-                    p.api.post(f"/channels/{cid}/messages", {
-                        "content": MISS[lang], "message_reference": {"message_id": m["id"], "fail_if_not_exists": False},
-                        "allowed_mentions": {"parse": [], "replied_user": True}})
-            marks[cid] = m["id"]
-            p.b.save()
+def run(p: Posts, now=None) -> int:
+    nicks, n, cid = p.state.setdefault("nicks", {}), 0, p.state["channels"].get("nick")
+    if cid not in p.b.live:
+        return 0
+    page = p.api.get(f"/channels/{cid}/messages?limit=100&after={p.state.get('nick_after', '0')}")
+    for m in sorted(page, key=lambda m: int(m["id"])):
+        if not m["author"].get("bot") and m.get("type", 0) in (0, 19):
+            if not m.get("content") and not m.get("attachments"):   # Discord скрывает текст от бота
+                if not p.state.get("intent_told"):
+                    p.state["intent_told"] = True
+                    p._tell("Я не вижу текст сообщений, поэтому не могу прочитать ники. На странице бота в Discord "
+                            "Developer Portal, раздел Bot, включи Message Content Intent.")
+                p.b.save()
+                return n
+            g = re.fullmatch(r"\W*?@?(\w{3,20})\W*", m["content"].strip(), re.A)
+            try:
+                nick = roblox_user(g[1]) if g else None
+            except (OSError, ValueError, KeyError):
+                break   # Roblox не ответил: вернёмся к этому сообщению в следующий раз
+            p.api.put(f"/channels/{cid}/messages/{m['id']}/reactions/{OK if nick else NO}/@me")
+            if nick:
+                k = _key(p, m["author"]["id"])
+                nicks[k], n = nick, n + 1
+                for row in p.state.get("owed", {}).pop(k, []):
+                    _say(p, row, nick)
+            else:
+                p.api.post(f"/channels/{cid}/messages", {
+                    "content": MISS, "message_reference": {"message_id": m["id"], "fail_if_not_exists": False},
+                    "allowed_mentions": {"parse": [], "replied_user": True}})
+        p.state["nick_after"] = m["id"]
+        p.b.save()
+    remind(p, cid, now or utcnow())
     return n
+
+
+def remind(p: Posts, cid: str, now):
+    """Кто зашёл больше получаса назад и не написал ник: один раз зовём всех таких одним сообщением."""
+    old = str((int((now - dt.timedelta(minutes=30)).timestamp() * 1000) - 1420070400000) << 22)
+    late, last = [], p.state.get("join_after", "0")
+    for m in p.api.get(f"/channels/{cid}/messages?limit=100"):
+        if m.get("type") == 7 and int(p.state.get("join_after", "0")) < int(m["id"]) <= int(old):
+            last = max(last, m["id"], key=int)
+            uid = m["author"]["id"]
+            if not m["author"].get("bot") and _key(p, uid) not in p.state["nicks"] and uid not in late:
+                late.append(uid)
+    if last != p.state.get("join_after", "0"):
+        p.state["join_after"] = last
+        p.b.save()
+        if late and not p.state.get("intent_told"):
+            p.api.post(f"/channels/{cid}/messages", {"content": " ".join(f"<@{u}>" for u in late[:50]) + " " + ASK,
+                                                     "allowed_mentions": {"users": late[:50]}})

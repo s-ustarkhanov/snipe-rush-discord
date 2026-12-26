@@ -74,7 +74,6 @@ PER_LANG = [
     ("art", "🎨арт-и-мемы", "🎨art-and-memes", TEXT, "open", 30),
     ("bugs", "🐞баги", "🐞bugs", FORUM, "open", 60),
     ("ideas", "💡идеи", "💡ideas", FORUM, "open", 60),
-    ("nick", "🏷️ник-в-roblox", "🏷️roblox-nick", TEXT, "open", 30),
     ("help", "🛟жалобы", "🛟help", TEXT, "ticket", 0),
     ("voice", "🔊 Отряд", "🔊 Squad", VOICE, "open", 0),
 ]
@@ -82,6 +81,7 @@ PER_LANG = [
 CHANNELS = [
     ("cat-info", "🎯 SNIPE RUSH", CATEGORY, None, "open", 0),
     ("start", "👋start", TEXT, "cat-info", "read", 0),
+    ("nick", "🏷️roblox-nick", TEXT, "cat-info", "open", 30),
 ]
 for _n, _lang, _title in ((1, "ru", "🇷🇺 РУССКИЙ"), (2, "en", "🇬🇧 ENGLISH")):
     CHANNELS.append((f"cat.{_lang}", _title, CATEGORY, None, "open", 0))
@@ -89,6 +89,7 @@ for _n, _lang, _title in ((1, "ru", "🇷🇺 РУССКИЙ"), (2, "en", "🇬�
 CHANNELS += [
     ("cat-staff", "🔒 STAFF", CATEGORY, None, "staff", 0),
     ("staff", "🔒-команда-staff", TEXT, "cat-staff", "staff", 0),
+    ("prizes", "🎁-призы-prizes", TEXT, "cat-staff", "staff", 0),
     ("modlog", "🚨-автомод-log", TEXT, "cat-staff", "staff", 0),
 ]
 _TAGS = {  # по-русски, по-английски, эмодзи, ставит только команда
@@ -302,8 +303,8 @@ class Builder:
                 self.api.patch(f"/guilds/{self.gid}/roles/{self.gid}", {"permissions": str(ev & ~EVERYONE_OFF)}, REASON)
             body = {"verification_level": max(2, g.get("verification_level", 0)), "explicit_content_filter": 2,
                     "default_message_notifications": 1, "preferred_locale": "ru"}
-            if ch.get("chat.ru") in self.live:
-                body["system_channel_id"] = ch["chat.ru"]
+            if ch.get("nick") in self.live:   # здесь бот видит, кто зашёл и ещё не написал ник
+                body["system_channel_id"] = ch["nick"]
                 body["system_channel_flags"] = 1 << 2  # приветствия оставить, советы по настройке убрать
             self.api.patch(f"/guilds/{self.gid}", body, REASON)
             once["safety"] = True
@@ -504,7 +505,7 @@ class Builder:
 
         def folder(lang):
             return [ch[k] for k, _, t, p, a, _ in CHANNELS if p == f"cat.{lang}" and a in ("open", "read", "ticket")
-                    and t != VOICE and ch.get(k) in self.live]
+                    and ch.get(k) in self.live]
 
         langs = options([x for x in (("lang-ru", "Русский", "Вся русская папка: чат, новости, конкурсы", "🇷🇺"),
                                      ("lang-en", "English", "The English folder: chat, news, contests", "🇬🇧"))
@@ -526,10 +527,15 @@ class Builder:
              "options": options((("mobile", "Mobile · Телефон", None, "📱"), ("pc", "PC · Компьютер", None, "💻"),
                                  ("console", "Console · Консоль", None, "🕹️")))},
             {"title": "Your language? · Твой язык?", "single_select": False, "required": True, "options": langs}]
+        if ch.get("nick") in self.live:   # вписать текст в вопросе Discord не даёт, поэтому ответ ведёт в канал
+            prompts.append({"title": "Your Roblox username? · Твой ник в Roblox?", "single_select": True, "options": [
+                {"title": t, "description": d, "emoji_name": e, "role_ids": [], "channel_ids": [ch["nick"]]} for t, d, e in (
+                    ("I'll type it now · Напишу сейчас", "Send it in #roblox-nick · Канал #roblox-nick", "✍️"),
+                    ("Later · Позже", "Prizes need it · Без ника приз не выдать", "⏰"))]})
         prompts = [dict({"required": False}, **p, id=str(i), type=0, in_onboarding=True)
                    for i, p in enumerate(p for p in prompts if p["options"])]
         # Папки языков попадают к человеку через ответ, а сразу все видят только канал start.
-        body = {"enabled": True, "mode": 1, "default_channel_ids": [ch["start"]] if ch.get("start") in self.live else [],
+        body = {"enabled": True, "mode": 1, "default_channel_ids": [ch[k] for k in ("start", "nick") if ch.get(k) in self.live],
                 "prompts": prompts}
         h = fingerprint(body)
         if self.state["once"].get("onboarding") == h:
@@ -542,7 +548,7 @@ class Builder:
                 self.say("  • вопросы новичкам настроены вручную, не трогаю")
                 return
             self.api.put(path, body, REASON)
-            self.say("  + вопросы новичкам: интересы, режимы, устройство и язык")
+            self.say("  + вопросы новичкам: интересы, режимы, устройство, язык и ник")
             self.state["once"]["onboarding"] = h
             self.save()
         except ApiError as e:

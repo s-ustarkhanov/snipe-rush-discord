@@ -8,7 +8,8 @@ art: Рисунки, мемы, монтаж · Art, memes, edits
 about: Как играть, режимы, частые вопросы · How to play, modes, FAQ
 chat: Общение на русском ‖ Chat in English
 clips: Скриншоты и клипы из игры · Screenshots and clips
-nick: Напиши свой ник в Roblox, чтобы получать призы ‖ Send your Roblox username to receive prizes
+nick: Твой ник в Roblox, одним словом · Your Roblox username, one word
+prizes: Кому и какой приз выдать в игре. Пишет бот
 help: Жалобы, баны, покупки: значок веток вверху → Создать · Reports, bans, purchases: threads icon → Create
 staff: Только для команды. Сюда приходят сводки бота и сообщения Discord
 modlog: Что заблокировал AutoMod

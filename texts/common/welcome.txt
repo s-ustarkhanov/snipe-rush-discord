@@ -6,8 +6,14 @@ buttons: play
 
 **Выбери язык и уведомления:** <id:customize>
 После этого появится папка 🇷🇺 РУССКИЙ со своим чатом, новостями и конкурсами. Можно выбрать оба языка.
+
+**Напиши свой ник в Roblox:** {#nick}
+На него приходят призы за конкурсы и клипы.
 === EN: 👋 Welcome to {game}!
 A Roblox sniper shooter where one shot decides everything.
 
 **Pick your language and pings:** <id:customize>
 You'll get the 🇬🇧 ENGLISH folder with its own chat, news and contests. You can pick both languages.
+
+**Send your Roblox username:** {#nick}
+That's where contest and clip prizes go.

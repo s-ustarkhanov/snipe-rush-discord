@@ -10,7 +10,7 @@ DIR = os.environ.get("BOT_STATE_DIR") or os.path.join(os.path.dirname(os.path.ab
 
 
 # В облаке память лежит в открытом репозитории: ники и призы хранятся зашифрованными, ключом служит токен бота.
-PRIVATE = ("nicks", "owed", "clip_holder")
+PRIVATE = ("nicks", "owed", "clip_holder", "earned")
 _sealed = {}
 
 

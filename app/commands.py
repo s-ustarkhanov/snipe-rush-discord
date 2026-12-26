@@ -9,6 +9,7 @@ import re
 import urllib.request
 
 import clips
+import levels
 import contests as ct
 from content import TEXTS, Doc, TextError
 from discord_api import ApiError, Unclear, explain
@@ -28,6 +29,7 @@ HELP = """Напиши мне здесь, начни с упоминания. П
 `открыть`: первый пост «игра открыта», с него начинается план на месяц
 `план`: что и когда выйдет · `пауза` и `продолжить`: остановить план и вернуть
 `клип`: лучшие клипы за неделю · `клип 1 VIP и 5000 монет`: наградить
+`выдать`: роли за активность тем, кто их заслужил. Сам я никому ничего не выдаю
 `конкурс`: список конкурсов и как запустить · `итоги`: посчитать голоса
 `сводка`: новые баги, идеи и обращения за неделю"""
 
@@ -109,7 +111,7 @@ class Commands:
             "обнова": "update", "обновление": "update", "новость": "news", "скоро": "teaser", "тизер": "teaser",
             "открыть": "launch", "открываем": "launch", "план": "plan", "пауза": "pause", "продолжить": "resume",
             "конкурс": "contest", "итоги": "results", "сводка": "digest", "клип": "clip",
-            "клипы": "clip"}.get(word)
+            "клипы": "clip", "выдать": "give"}.get(word)
         if act in ("update", "news", "teaser"):
             return self.own_post(act, rest, m, now)
         return getattr(self, "do_" + act)(rest, now) if act else HELP
@@ -200,6 +202,19 @@ class Commands:
         ru, _, en = (x.strip() for x in g[2].partition("/"))
         url, given = clips.reward(self.p, rows[int(g[1]) - 1], ru, en or ru)
         return f"✅ Клип недели объявлен: {url}\nРоли: {', '.join(given) or 'не выдались, выдай сам'}. Когда игрок напишет свой ник, я скажу, кому выдать приз в игре."
+
+    def do_give(self, rest, now):
+        if not self.state.get("earned"):
+            return "Сейчас выдавать некому."
+        if rest.casefold() == "нет":
+            self.state["earned"] = []
+            self.b.save()
+            return "Хорошо, роли никому не выдал, список очистил."
+        nums = [int(x) for x in re.findall(r"\d+", rest)]
+        if rest and not nums:
+            return levels.listing(self.p) + "\n\nВыдать всем: `выдать`, выборочно: `выдать 1 3`, никому: `выдать нет`."
+        done = levels.give(self.p, nums or None)
+        return f"✅ Выдал ролей: {len(done)}." if done else "Никому не выдал: таких номеров нет, человек вышел или у меня нет прав."
 
     def do_contest(self, rest, now):
         c = ct.running(self.p)

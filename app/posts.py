@@ -119,8 +119,8 @@ class Posts:
                 out[by_parent[t["parent_id"]]].append(t)
         return out
 
-    def _tell(self, text):
-        cid = self.state["channels"].get("staff")
+    def _tell(self, text, where="staff"):
+        cid = self.state["channels"].get(where) or self.state["channels"].get("staff")
         owner = self.b.guild["owner_id"]
         if cid:
             self.api.post(f"/channels/{cid}/messages", {"content": f"<@{owner}> {text}"[:2000],

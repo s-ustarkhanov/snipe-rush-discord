@@ -84,11 +84,16 @@ class Runner:
     def do_adopt(self, s):
         """Сервер уже настроен другим запуском: запомнить готовое по id, ничего не создавая и не меняя."""
         b = self.builder()
-        bad = [k for k, i in s["channels"].items() if i not in b.live] + [k for k, i in s["roles"].items() if i not in b.live_roles]
+        bad = [k for k, i in s["channels"].items() if i not in b.live] + [k for k, i in s.get("roles", {}).items() if i not in b.live_roles]
         if bad:
             raise TextError("Нет на сервере: " + ", ".join(bad))
+        for k in s.get("forget", []):
+            b.state["channels"].pop(k, None)
+        for new, old in s.get("messages", {}).items():   # новый ключ сообщения: старый
+            if old in b.state["messages"]:
+                b.state["messages"][new] = b.state["messages"].pop(old)
         b.state["channels"].update(s["channels"])
-        b.state["roles"].update(s["roles"])
+        b.state["roles"].update(s.get("roles", {}))
         rules = {r["name"]: r["id"] for r in self.api.get(f"/guilds/{self.gid}/auto-moderation/rules")}
         for key, spec in b.automod_specs():
             if spec["name"] in rules:
@@ -105,6 +110,16 @@ class Runner:
             b.state["invite"] = own[0]["code"]
         b.save()
         return {"channels": len(b.state["channels"]), "roles": len(b.state["roles"]), "invite": b.state.get("invite")}
+
+    def do_intent(self, s):
+        """Разрешить боту читать текст сообщений (Message Content Intent), нужно для ников и сводок жалоб."""
+        now = self.api.get("/applications/@me").get("flags", 0)
+        if not now & (1 << 18 | 1 << 19):
+            now = self.api.patch("/applications/@me", {"flags": now | 1 << 19}).get("flags", 0)
+        st = store.read(self.gid)
+        st.pop("intent_told", None)
+        store.write(self.gid, st)
+        return {"message_content": bool(now & (1 << 18 | 1 << 19))}
 
     def do_arrange(self, s):
         """Привести принятые каналы к папкам: название, папка, описание, права, метки и порядок. Ничего не удаляет.
