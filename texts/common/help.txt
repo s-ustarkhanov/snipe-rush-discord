@@ -13,7 +13,7 @@ image: help.jpg
 2. Нажми **Создать** и назови тему, например «Читер, дуэль».
 3. Опиши, что случилось, и приложи видео или скриншот.
 
-Отвечаем не сразу, но читаем всё. **Не присылай пароли и коды.**
+Обращения читает команда, а помогает ей ИИ-помощник. Отвечаем не сразу. **Не присылай пароли и коды.**
 Если тебе угрожают или просят личные фото, сразу пожалуйся в Discord (зажми сообщение → «Пожаловаться») и расскажи взрослому, которому доверяешь.
 === EN: 🛟 Private report
 Only you and the moderators will see your message.
@@ -28,5 +28,5 @@ Only you and the moderators will see your message.
 2. Tap **Create** and name it, for example "Cheater, duel".
 3. Say what happened and add a video or screenshot.
 
-Replies take time, but every report is read. **Never send passwords or codes.**
+The team reads reports with help from an AI assistant. Replies take time. **Never send passwords or codes.**
 If someone threatens you or asks for private photos, report it to Discord right away (hold the message → Report) and tell an adult you trust.

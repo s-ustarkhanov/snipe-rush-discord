@@ -94,6 +94,34 @@ class Runner:
                 "channels": [{k: c.get(k) for k in ("id", "name", "type", "parent_id")} for c in chans],
                 "roles": [{k: r.get(k) for k in ("id", "name", "managed")} for r in b.live_roles.values()]}
 
+    def do_feedback(self, s):
+        """Что писали игроки: обращения, баги, идеи, срабатывания автомодерации и, если попросить, каналы из extra."""
+        b = self.builder()
+        since = ps.utcnow() - dt.timedelta(days=float(s.get("days", 7)))
+
+        def short(m):
+            out = {"id": m["id"], "at": ps.created(m["id"]).isoformat(timespec="minutes"), "user": m["author"]["id"],
+                   "name": m["author"].get("username"), "text": m.get("content", "")}
+            files = [a.get("filename") for a in m.get("attachments") or []]
+            cards = [" ".join([e.get("description") or ""] + [f"{f['name']}: {f['value']}" for f in e.get("fields") or []]).strip()
+                     for e in m.get("embeds") or []]
+            likes = sum(r.get("count", 0) for r in m.get("reactions") or [] if r["emoji"]["name"] == "👍")
+            return dict(out, **{k: v for k, v in (("files", files), ("cards", cards), ("likes", likes)) if v})
+        out = {}
+        for kind, threads in ps.Posts(b)._threads().items():
+            fresh = [t for t in threads if ps.created(t.get("last_message_id") or t["id"]) >= since]
+            fresh.sort(key=lambda t: -int(t.get("last_message_id") or t["id"]))
+            out[kind] = [{"id": t["id"], "title": t["name"], "messages": [
+                short(m) for m in reversed(self.api.get(f"/channels/{t['id']}/messages?limit=50"))]} for t in fresh[:40]]
+        for key in ["modlog"] + [k for k in s.get("extra", []) if k in ("chat", "chat-en", "lfg", "clips", "art")]:
+            cid = b.state["channels"].get(key)
+            if cid in b.live:
+                rows = [m for m in self.api.get(f"/channels/{cid}/messages?limit=100") if ps.created(m["id"]) >= since]
+                out[key] = [short(m) for m in reversed(rows) if m["author"]["id"] != b.me["id"]]
+        said = [m for k in ("help", "bugs", "ideas") for t in out[k] for m in t["messages"] if m["user"] != b.me["id"]]
+        out["text_hidden"] = bool(said) and not any(m["text"] for m in said)   # выключен Message Content Intent
+        return out
+
     def do_api(self, s):
         """Любой запрос к официальному API бота внутри этого сервера. {guild}, {#ключ}, {@ключ}, {имя сохранённого шага}."""
         state = store.read(self.gid)
