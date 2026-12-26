@@ -54,8 +54,21 @@ def find(p: Posts, uid: str, text: str = "") -> dict | None:
     return nicks.get(k)
 
 
+def command(nick: str, prize: str, why: str) -> str:
+    """Готовая команда для чата игры (скрипт game/SnipeRushRewards). Пусто, если в призе нет ни VIP, ни монет."""
+    out = ["vip"] if re.search(r"vip|вип", prize, re.I) else []
+    coins = re.search(r"\d[\d ]*(?=\s*(?:монет|coin))|^\s*\d[\d ]*\s*$", prize, re.I)
+    if coins:
+        out.append(re.sub(r"\D", "", coins[0]))
+    if not out:
+        return ""
+    return f"/give {nick} {' '.join(out)} tag {'Clip of the Week' if why.startswith('клип недели') else 'Winner'}"
+
+
 def _say(p: Posts, owed: dict, nick: dict):
-    p._tell(f"🎁 Выдай приз в игре: ник **{nick['name']}** (id {nick['id']}), {owed['prize']}. За что: {owed['why']}.", "prizes")
+    cmd = command(nick["name"], owed["prize"], owed["why"])
+    p._tell(f"🎁 Выдай приз в игре: ник **{nick['name']}** (id {nick['id']}), {owed['prize']}. За что: {owed['why']}."
+            + (f"\nКоманда для чата игры:\n```\n{cmd}\n```" if cmd else ""), "prizes")
 
 
 def owe(p: Posts, uid: str, prize: str, why: str) -> bool:
