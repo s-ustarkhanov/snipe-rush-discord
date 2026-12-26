@@ -523,16 +523,17 @@ class Builder:
                                  ("m-duel", "Duels · Дуэли", "1v1, 2v2, 3v3", "⚔️"),
                                  ("m-team", "Team 5v5 · Командный бой", "First to 60 kills · До 60 убийств", "👥"),
                                  ("m-flag", "Capture the Flag · Захват флага", "Three flags to win · Три флага", "🚩")))},
-            {"title": "What do you play on? · На чём играешь?", "single_select": True,
-             "options": options((("mobile", "Mobile · Телефон", None, "📱"), ("pc", "PC · Компьютер", None, "💻"),
-                                 ("console", "Console · Консоль", None, "🕹️")))},
             {"title": "Your language? · Твой язык?", "single_select": False, "required": True, "options": langs}]
         if ch.get("nick") in self.live:   # вписать текст в вопросе Discord не даёт, поэтому ответ ведёт в канал
             prompts.append({"title": "Your Roblox username? · Твой ник в Roblox?", "single_select": True, "options": [
                 {"title": t, "description": d, "emoji_name": e, "role_ids": [], "channel_ids": [ch["nick"]]} for t, d, e in (
                     ("I'll type it now · Напишу сейчас", "Send it in #roblox-nick · Канал #roblox-nick", "✍️"),
                     ("Later · Позже", "Prizes need it · Без ника приз не выдать", "⏰"))]})
-        prompts = [dict({"required": False}, **p, id=str(i), type=0, in_onboarding=True)
+        # При входе Discord разрешает четыре вопроса, пятый остаётся в разделе «Каналы и роли».
+        prompts.append({"title": "What do you play on? · На чём играешь?", "single_select": True, "in_onboarding": False,
+             "options": options((("mobile", "Mobile · Телефон", None, "📱"), ("pc", "PC · Компьютер", None, "💻"),
+                                 ("console", "Console · Консоль", None, "🕹️")))})
+        prompts = [{"required": False, "in_onboarding": True, **p, "id": str(i), "type": 0}
                    for i, p in enumerate(p for p in prompts if p["options"])]
         # Папки языков попадают к человеку через ответ, а сразу все видят только канал start.
         body = {"enabled": True, "mode": 1, "default_channel_ids": [ch[k] for k in ("start", "nick") if ch.get(k) in self.live],
@@ -548,7 +549,7 @@ class Builder:
                 self.say("  • вопросы новичкам настроены вручную, не трогаю")
                 return
             self.api.put(path, body, REASON)
-            self.say("  + вопросы новичкам: интересы, режимы, устройство, язык и ник")
+            self.say("  + вопросы новичкам: интересы, режимы, язык и ник")
             self.state["once"]["onboarding"] = h
             self.save()
         except ApiError as e:

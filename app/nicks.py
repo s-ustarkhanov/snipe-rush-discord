@@ -46,7 +46,7 @@ def run(p: Posts, now=None) -> int:
     nicks, n, cid = p.state.setdefault("nicks", {}), 0, p.state["channels"].get("nick")
     if cid not in p.b.live:
         return 0
-    page = p.api.get(f"/channels/{cid}/messages?limit=100&after={p.state.get('nick_after', '0')}")
+    page = p.api.get(f"/channels/{cid}/messages?limit=100&after={p.state.get('nick_seen', '0')}")
     for m in sorted(page, key=lambda m: int(m["id"])):
         if not m["author"].get("bot") and m.get("type", 0) in (0, 19):
             if not m.get("content") and not m.get("attachments"):   # Discord скрывает текст от бота
@@ -71,7 +71,7 @@ def run(p: Posts, now=None) -> int:
                 p.api.post(f"/channels/{cid}/messages", {
                     "content": MISS, "message_reference": {"message_id": m["id"], "fail_if_not_exists": False},
                     "allowed_mentions": {"parse": [], "replied_user": True}})
-        p.state["nick_after"] = m["id"]
+        p.state["nick_seen"] = m["id"]
         p.b.save()
     remind(p, cid, now or utcnow())
     return n

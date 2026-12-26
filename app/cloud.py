@@ -11,6 +11,7 @@ import os
 import re
 import subprocess
 import sys
+import traceback
 
 import discord_api as da
 import posts as ps
@@ -293,6 +294,9 @@ def main() -> int:
             result = ps.Posts(b).tick()
         except (da.ApiError, da.Unclear, TextError) as e:
             result = "ошибка: " + da.explain(e)
+        except Exception as e:   # память всё равно сохранится, а сбой будет виден в отчёте
+            result, code = f"сбой: {type(e).__name__}", 1
+            traceback.print_exc()
     report("status", dict(base, status="работает", last=result))
     return int(code)
 
