@@ -235,7 +235,7 @@
  "once": {
   "safety": true,
   "owner": true,
-  "onboarding": 2
+  "onboarding": "307190223f49dd3c61e4"
  },
  "posts": {},
  "bot": "1586223829498470596",
@@ -274,5 +274,6 @@
  "points": {
   "e0edfda8eb4bcbdd": 1,
   "c5652d13da25c569": 1
- }
+ },
+ "nick_seen": "1586425510769197077"
 }
