@@ -66,13 +66,13 @@
   "welcome": {
    "id": "1586225499883962530",
    "channel": "1586225276444999721",
-   "hash": "160f0790f1a994583137",
+   "hash": "733547eebcdd1dd26560",
    "pinned": false
   },
   "rules": {
    "id": "1586225504162283664",
    "channel": "1586225276444999721",
-   "hash": "bff60abdc9e5dea17546",
+   "hash": "23f8fb6cdfdaaa87900e",
    "pinned": false
   },
   "links.ru": {
@@ -198,50 +198,50 @@
   "staff": {
    "id": "1586225540669644996",
    "channel": "1586225465373229247",
-   "hash": "c2146da572084fcdd310",
+   "hash": "b2e847e506482c2d3d26",
    "pinned": true
   },
   "nick": {
    "id": "1586425508550148128",
    "channel": "1586425233802264628",
-   "hash": "a6468bae534bbf25d1e5",
+   "hash": "7a1c7862bc09ed5d7386",
    "pinned": true
   },
   "prizes": {
    "id": "1586425556939972660",
    "channel": "1586425251330265281",
-   "hash": "969f70e211d6cdd0d91f",
+   "hash": "eb40f46e747008b1cc23",
    "pinned": true
   },
   "language": {
    "id": "1586431427287715873",
    "channel": "1586225276444999721",
-   "hash": "2a80912eb2d26348287d",
+   "hash": "72894044bfe68fb5b2a8",
    "pinned": null
   }
  },
  "automod": {
   "scam": {
    "id": "1586225547804016714",
-   "hash": "ccf45249aa33d429a12b"
+   "hash": "02d2877780f3c018f3bf"
   },
   "swear": {
    "id": "1586225551029440512",
-   "hash": "84ef3be985883304f6bb"
+   "hash": "e30e6113d14bcbbaccca"
   },
   "spam": {
    "id": "1586225554439278704",
-   "hash": "8a24aa1d9c37f946ea46"
+   "hash": "5843e7cded658184f3ff"
   },
   "preset": {
    "id": "1586225557920677949",
-   "hash": "9737fdb41372d2b99091"
+   "hash": "9761d0db29ae4425b7c9"
   }
  },
  "once": {
   "safety": true,
   "owner": true,
-  "onboarding": "18430f372b65f24334f9"
+  "onboarding": "5607b791c4cd8d7c9f5e"
  },
  "posts": {},
  "bot": "1586223829498470596",
