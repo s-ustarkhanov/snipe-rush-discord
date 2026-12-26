@@ -1,0 +1,1 @@
+{"steps":[{"do":"setup"},{"do":"api","method":"GET","path":"/channels/{#prizes}/messages?limit=3"}]}
