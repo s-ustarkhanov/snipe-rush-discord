@@ -2,8 +2,6 @@
 Бот сам ничего не выдаёт: пишет разработчику, кто заслужил, и ждёт команду «выдать»."""
 from __future__ import annotations
 
-import hashlib
-
 from discord_api import ApiError
 from posts import Posts, utcnow
 
@@ -14,9 +12,9 @@ HELLO = {"ru": "{user} получает роль **{role}** за активно�
          "en": "{user} just earned the **{role}** role for being active! Keep it up."}
 
 
-def _key(p: Posts, uid: str) -> str:
+def key(p: Posts, uid: str) -> str:
     """Память лежит в открытом репозитории, поэтому вместо id хранится отпечаток, который без токена не разгадать."""
-    return hashlib.sha256((p.api._token + uid).encode()).hexdigest()[:16]
+    return p.api.fingerprint(uid)
 
 
 def run(p: Posts, now=None) -> int:
@@ -43,7 +41,7 @@ def run(p: Posts, now=None) -> int:
                     break
     new = []
     for uid, n in got.items():
-        k = _key(p, uid)
+        k = key(p, uid)
         was, now_ = points.get(k, 0), points.get(k, 0) + n
         points[k] = now_
         for role, need in LEVELS:

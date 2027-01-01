@@ -17,7 +17,12 @@ LATE = dt.timedelta(hours=12)     # позже этого пост уже не �
 STEP = {"day": dt.timedelta(days=1), "week": dt.timedelta(days=7)}
 CHANNELS = ("news", "updates", "contests", "chat", "lfg", "clips", "art")
 PINGS = ("no", "news", "all")
+NUMBERS = ("1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟")
 COLORS = {"news": "5B8CFF", "updates": "5BFF9C", "contests": "DC3C6E"}
+
+
+def _poll(item: dict) -> bool:
+    return bool((item.get("poll") or {}).get("answers"))
 
 
 def check(item: dict):
@@ -25,7 +30,13 @@ def check(item: dict):
         raise TextError("Выбери, куда выложить пост.")
     if item.get("ping", "no") not in PINGS:
         raise TextError("Не понимаю, кого звать.")
-    if not any((item.get(x) or {}).get("text", "").strip() for x in ("en", "ru")):
+    if _poll(item):
+        poll = item["poll"]
+        if not 2 <= len(poll["answers"]) <= 10 or any(not a.get("en", "").strip() or not a.get("ru", "").strip() for a in poll["answers"]):
+            raise TextError("В опросе нужно от 2 до 10 ответов, каждый на двух языках.")
+        if not all((item.get(x) or {}).get("title", "").strip() for x in ("en", "ru")):
+            raise TextError("Напиши вопрос на двух языках.")
+    elif not any((item.get(x) or {}).get("text", "").strip() for x in ("en", "ru")):
         raise TextError("Напиши текст хотя бы на одном языке.")
     if item.get("repeat") and item["repeat"] not in STEP:
         raise TextError("Не понимаю, как часто повторять.")
@@ -42,6 +53,13 @@ def make_doc(item: dict, image: str | None = None) -> Doc:
     if image:
         doc.meta["image"] = image
     doc.sections = {}
+    if _poll(item):
+        flat = lambda s: " ".join(str(s).replace("·", "-").split())   # noqa: E731
+        rows = [f"{(a.get('emoji') or NUMBERS[i]).strip()} {flat(a['ru'])} · {flat(a['en'])}" for i, a in enumerate(item["poll"]["answers"])]
+        doc.sections["POLL"] = (f"{flat(item['ru']['title'])} · {flat(item['en']['title'])}",
+                                f"hours: {max(1, min(768, int(item['poll'].get('hours') or 72)))}\n" + "\n".join(rows))
+        doc.meta.pop("image", None)
+        return doc
     for lang in ("ru", "en"):
         x = item.get(lang) or {}
         if x.get("text", "").strip():
@@ -94,20 +112,28 @@ def _parse(m: dict) -> dict:
 
 
 def listing(api, cid: str, me: str) -> list:
-    rows = [_parse(m) for m in memory.own(api, cid, me) if m.get("content", "").startswith("QUEUE ")]
+    rows = [_parse(m) for m in memory.own(api, cid, me) if m.get("content", "").startswith(("QUEUE ", "DRAFT "))]
     return sorted(rows, key=lambda r: r["at"])
 
 
 def add(p: Posts, cid: str, item: dict, at: dt.datetime, raw: bytes | None = None) -> str:
-    preview(p, item, raw)
+    ready = preview(p, item, raw)
     item = dict(item, at=at.astimezone(dt.timezone.utc).isoformat())
+    # Готовые сообщения лежат рядом: сайт в Cloudflare отправит их в нужную минуту сам.
+    name = raw and ("image.png" if raw[:4] == b"\x89PNG" else "image.jpg")
+    for m in ready.values():
+        for e in m.get("embeds", []):
+            if e.get("image"):
+                e["image"] = {"url": "attachment://" + name}
+        if m.get("attachments"):
+            m["attachments"] = [{"id": "0", "filename": name}]
+    item["send"] = [{"channel": p.state["channels"][f"{item['channel']}.{lang}"], "body": m} for lang, m in ready.items()]
     blobs = [("post.json", json.dumps(item, ensure_ascii=False).encode(), "application/json")]
     if raw:
-        png = raw[:4] == b"\x89PNG"
-        blobs.append(("image.png" if png else "image.jpg", raw, "image/png" if png else "image/jpeg"))
-    title = next(x["title"] for x in (item.get("en") or {}, item.get("ru") or {}) if x.get("text")) or "без заголовка"
+        blobs.append((name, raw, "image/png" if name == "image.png" else "image/jpeg"))
+    title = next((x["title"] for x in (item.get("en") or {}, item.get("ru") or {}) if x.get("title")), "без заголовка")
     return p.api.post(f"/channels/{cid}/messages", {
-        "content": f"QUEUE <t:{int(at.timestamp())}:f> {item['channel']}: {title}"[:1900], "allowed_mentions": {"parse": []},
+        "content": f"{'DRAFT' if item.get('draft') else 'QUEUE'} <t:{int(at.timestamp())}:f> {item['channel']}: {title}"[:1900], "allowed_mentions": {"parse": []},
         "attachments": [{"id": str(i), "filename": b[0]} for i, b in enumerate(blobs)], "_blobs": blobs})["id"]
 
 
@@ -150,10 +176,10 @@ def run(p: Posts, now=None) -> int:
             at = r["at"]
             while at <= now:
                 at += STEP[item["repeat"]]
-            add(p, cid, {k: v for k, v in item.items() if k != "at"}, at, raw)
+            add(p, cid, {k: v for k, v in item.items() if k not in ("at", "send")}, at, raw)
     return n
 
 
 def _draft(p: Posts, cid: str, item: dict, raw: bytes | None):
     """Не вышедший пост не пропадает: остаётся в очереди без срока."""
-    add(p, cid, dict({k: v for k, v in item.items() if k != "at"}, draft=True), dt.datetime(2100, 1, 1, tzinfo=dt.timezone.utc), raw)
+    add(p, cid, dict({k: v for k, v in item.items() if k not in ("at", "send")}, draft=True), dt.datetime(2100, 1, 1, tzinfo=dt.timezone.utc), raw)

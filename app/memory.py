@@ -33,6 +33,26 @@ def own(api, cid: str, me: str) -> list:
     return [m for m in api.get(f"/channels/{cid}/messages?limit=100") if m["author"]["id"] == me]
 
 
+def _state(api, cid: str, me: str) -> tuple:
+    """(сообщение с памятью, её содержимое) или (None, None)."""
+    rows = [m for m in own(api, cid, me) if m.get("content", "").startswith("STATE ")]
+    if not rows:
+        return None, None
+    m = min(rows, key=lambda m: int(m["id"]))
+    raw = download(m["attachments"][0]["url"])
+    if hashlib.sha256(raw).hexdigest()[:20] != re.search(r"sha=(\w+)", m["content"])[1]:
+        raise Unclear()
+    return m, json.loads(raw)
+
+
+def peek(api, gid: str, me: str):
+    """Только посмотреть: берёт память без замка, чтобы окно открылось сразу."""
+    cid = find_channel(api, gid)
+    data = cid and _state(api, cid, me)[1]
+    if data:
+        store.write(gid, data)
+
+
 class Shared:
     """with Shared(api, gid, me): внутри store.read(gid) это свежая общая память, на выходе она сохраняется в Discord.
 
@@ -115,17 +135,13 @@ class Shared:
     # ---- сама память
 
     def _pull(self):
-        rows = [m for m in own(self.api, self.cid, self.me) if m.get("content", "").startswith("STATE ")]
-        if not rows:
+        self.msg, data = _state(self.api, self.cid, self.me)
+        if not self.msg:
             if self.need:
                 raise store.Missing()
             return
-        self.msg = min(rows, key=lambda m: int(m["id"]))
-        raw = download(self.msg["attachments"][0]["url"])
         self.sha = re.search(r"sha=(\w+)", self.msg["content"])[1]
-        if hashlib.sha256(raw).hexdigest()[:20] != self.sha:
-            raise Unclear()
-        store.write(self.gid, json.loads(raw))
+        store.write(self.gid, data)
 
     def _push(self):
         data = store.read(self.gid)

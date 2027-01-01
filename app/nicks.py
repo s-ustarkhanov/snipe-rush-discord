@@ -7,7 +7,7 @@ import re
 import urllib.request
 
 from discord_api import ApiError
-from levels import _key
+from levels import key
 from posts import Posts, utcnow
 
 OK, NO = "%E2%9C%85", "%E2%9D%93"   # ✅ и ❓
@@ -42,7 +42,7 @@ NICK = re.compile(r"(?<![а-яёa-z])(?:ник|nick(?:name)?|username)\W{1,20}?@
 
 def find(p: Posts, uid: str, text: str = "") -> dict | None:
     """Ник человека: из подписи к клипу («Ник: Vasya») или тот, что он написал раньше."""
-    nicks, k, g = p.state.setdefault("nicks", {}), _key(p, uid), NICK.search(text)
+    nicks, k, g = p.state.setdefault("nicks", {}), key(p, uid), NICK.search(text)
     if g and g[1].lower() != nicks.get(k, {}).get("name", "").lower():
         try:
             nick = roblox_user(g[1])
@@ -62,7 +62,8 @@ def command(nick: str, prize: str, why: str) -> str:
         out.append(re.sub(r"\D", "", coins[0]))
     if not out:
         return ""
-    return f"/give {nick} {' '.join(out)} tag {'Clip of the Week' if why.startswith('клип недели') else 'Winner'}"
+    tag = " tag Clip of the Week" if why.startswith("клип недели") else " tag Winner" if why and why != "подарок" else ""
+    return f"/give {nick} {' '.join(out)}{tag}"
 
 
 def _say(p: Posts, owed: dict, nick: dict):
@@ -73,7 +74,7 @@ def _say(p: Posts, owed: dict, nick: dict):
 
 def owe(p: Posts, uid: str, prize: str, why: str) -> bool:
     """Запоминает приз. Ник уже известен: сразу говорит разработчику, кому выдать."""
-    k, row = _key(p, uid), {"prize": prize, "why": why}
+    k, row = key(p, uid), {"prize": prize, "why": why}
     nick = p.state.setdefault("nicks", {}).get(k)
     if nick:
         _say(p, row, nick)
@@ -104,7 +105,7 @@ def run(p: Posts, now=None) -> int:
                 break   # Roblox не ответил: вернёмся к этому сообщению в следующий раз
             p.api.put(f"/channels/{cid}/messages/{m['id']}/reactions/{OK if nick else NO}/@me")
             if nick:
-                k = _key(p, m["author"]["id"])
+                k = key(p, m["author"]["id"])
                 nicks[k], n = nick, n + 1
                 for row in p.state.get("owed", {}).pop(k, []):
                     _say(p, row, nick)
@@ -126,7 +127,7 @@ def remind(p: Posts, cid: str, now):
         if m.get("type") == 7 and int(p.state.get("join_after", "0")) < int(m["id"]) <= int(old):
             last = max(last, m["id"], key=int)
             uid = m["author"]["id"]
-            if not m["author"].get("bot") and _key(p, uid) not in p.state["nicks"] and uid not in late:
+            if not m["author"].get("bot") and key(p, uid) not in p.state["nicks"] and uid not in late:
                 late.append(uid)
     if last != p.state.get("join_after", "0"):
         p.state["join_after"] = last

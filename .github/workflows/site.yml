@@ -1,0 +1,40 @@
+name: Сайт
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "cloudflare/**", "app/**", "texts/**", "settings.ini", ".github/workflows/site.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+      WRANGLER_SEND_METRICS: "false"
+      PYTHONUTF8: "1"
+    steps:
+      - name: Есть ли ключ Cloudflare
+        id: key
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"
+          else echo "::notice title=Сайт ждёт ключ::Добавь секрет CLOUDFLARE_API_TOKEN и запусти ещё раз."; fi
+      - if: steps.key.outputs.ok
+        uses: actions/checkout@v5
+      - name: Собрать
+        if: steps.key.outputs.ok
+        run: |
+          npm install --prefix "$RUNNER_TEMP/py" --ignore-scripts --no-audit --no-fund pyodide@314.0.8
+          python3 cloudflare/build.py "$RUNNER_TEMP/py/node_modules/pyodide"
+      - name: Открыть
+        if: steps.key.outputs.ok
+        run: python3 cloudflare/deploy.py

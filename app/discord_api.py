@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ctypes
+import hashlib
 import json
 import os
 import re
@@ -148,6 +149,13 @@ class Api:
                     raise Unclear() from None
                 self._sleep(1 + attempt)
         raise Unclear()
+
+    def warm(self, paths: list):
+        """Подсказка, что скоро понадобится: сайт спрашивает это у Discord одним заходом, здесь ничего не делает."""
+
+    def fingerprint(self, uid: str) -> str:
+        """Необратимый отпечаток человека: без токена по нему не узнать, чей он."""
+        return hashlib.sha256((self._token + uid).encode()).hexdigest()[:16]
 
     def get(self, path):
         return self.call("GET", path)
