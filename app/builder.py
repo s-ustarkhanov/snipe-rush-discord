@@ -431,27 +431,7 @@ class Builder:
         if is_card(self.api.get(path)):
             self.api.patch(path, msg)
             return
-        for extra in ({}, {"content": None}, {"content": None, "embeds": []}):
-            try:
-                self.api.patch(path, dict(msg, **extra))
-                self.say(f"    (переход на карточку: {sorted(extra)})")
-                return
-            except ApiError as e:
-                if e.status != 400:
-                    raise
-                last = e
-        # Не даёт за один раз: сначала убираем пост, оставив строку текста.
-        self.api.patch(path, {"content": "…", "embeds": [], "components": [], "attachments": []})
-        for extra in ({"content": None}, {}):
-            try:
-                self.api.patch(path, dict(msg, **extra))
-                self.say(f"    (переход в два шага: {sorted(extra)})")
-                return
-            except ApiError as e:
-                if e.status != 400:
-                    raise
-                last = e
-        raise last
+        self.api.patch(path, dict(msg, content=None, embeds=[]))
 
     def messages(self):
         for key, chan, doc, pin, lang in self.texts.info():
