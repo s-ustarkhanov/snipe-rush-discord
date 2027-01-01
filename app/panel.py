@@ -27,7 +27,7 @@ import posts as ps  # noqa: E402
 import schedule  # noqa: E402
 import store  # noqa: E402
 from builder import FORUM, NEWS, TEXT, Builder  # noqa: E402
-from content import ROOT, TEXTS, Doc, Settings, TextError, Texts  # noqa: E402
+from content import ROOT, TEXTS, Doc, Settings, TextError, Texts, card, is_card, uncard  # noqa: E402
 
 VERSION = "1.0"
 UI = os.path.join(ROOT, "site")
@@ -243,6 +243,15 @@ class Panel:
     def _message(self, m: dict) -> dict:
         u = m["author"]
         ref = m.get("referenced_message") or {}
+        if is_card(m):   # постоянные тексты каналов: показываем как пост
+            c = uncard(m)
+            m = dict(m, embeds=[{"title": c["title"], "description": c["text"], "color": c["color"], "image": c["image"] and {"url": c["image"]}}],
+                     components=c["rows"])
+        if m.get("poll"):
+            votes = {x["id"]: x["count"] for x in (m["poll"].get("results") or {}).get("answer_counts", [])}
+            m = dict(m, embeds=[{"title": "📊 " + m["poll"]["question"].get("text", ""), "description": "\n".join(
+                f"{(x['poll_media'].get('emoji') or {}).get('name') or '•'} {x['poll_media'].get('text', '')}"
+                + (f": {votes[x['answer_id']]}" if x.get("answer_id") in votes else "") for x in m["poll"]["answers"])}])
         return {"id": m["id"], "type": m.get("type", 0), "at": ps.created(m["id"]).isoformat(), "text": m.get("content", ""),
                 "author": {"id": u["id"], "name": name_of(u), "avatar": u.get("avatar"), "bot": bool(u.get("bot")),
                            "me": u["id"] == self.me["id"]}, "pinned": bool(m.get("pinned")), "edited": bool(m.get("edited_timestamp")),
@@ -289,7 +298,16 @@ class Panel:
         m = self.api.get(path)
         if m["author"]["id"] != self.me["id"]:
             raise Problem("Чужие сообщения Discord править не даёт, только свои.")
-        if "title" in a:
+        if is_card(m):
+            c, blobs = uncard(m), []
+            if c["image"]:
+                raw = da.download(c["image"])
+                blobs = [("image.png", raw, "image/png") if raw[:4] == b"\x89PNG" else ("image.jpg", raw, "image/jpeg")]
+            body = card(str(a.get("title", "")).strip()[:256], str(a.get("text", "")).strip(), c["color"], blobs and blobs[0][0] or None, c["rows"])
+            if blobs:
+                body.update(attachments=[{"id": "0", "filename": blobs[0][0]}], _blobs=blobs)
+            self.api.patch(path, body)
+        elif "title" in a:
             embeds = m.get("embeds") or []
             e = next((e for e in embeds if e.get("title")), None)
             if not e:
@@ -456,7 +474,7 @@ class Panel:
         for key in ("news.en", "news.ru", "updates.en", "updates.ru", "contests.en", "contests.ru"):
             if k.get(key):
                 for m in self.api.get(f"/channels/{k[key]}/messages?limit=10"):
-                    if m["author"]["id"] == self.me["id"] and m.get("type", 0) == 0 and (m.get("embeds") or m.get("content")):
+                    if m["author"]["id"] == self.me["id"] and m.get("type", 0) == 0 and (m.get("embeds") or m.get("content") or m.get("poll")):
                         out.append(dict(self._message(m), channel=k[key], key=key))
         out.sort(key=lambda m: -int(m["id"]))
         return {"posts": out[:30]}

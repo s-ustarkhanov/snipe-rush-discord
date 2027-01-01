@@ -194,6 +194,15 @@ class Runner:
         b.messages()
         return "ok"
 
+    def do_look(self, s):
+        """Оформление: картинки, ровные названия каналов, смайлики, стикеры и карточки с текстами."""
+        b = self.builder()
+        b.look()
+        b.names()
+        b.pack()
+        b.messages()
+        return {"notes": b.notes}
+
     def do_command(self, s):
         """Та же команда, что и в Discord: обнова, новость, конкурс и остальные."""
         b = self.builder()

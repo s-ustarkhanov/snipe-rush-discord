@@ -72,8 +72,14 @@ def download(url: str) -> bytes:
     raise Unclear()
 
 
-def _multipart(body: dict, files: list):
+def _multipart(body: dict, files: list, fields=None):
+    """fields: вместо payload_json обычные поля формы, так Discord принимает стикеры."""
     b = "----bot" + uuid.uuid4().hex
+    if fields:
+        name, raw, kind = files[0]
+        out = "".join(f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n' for k, v in fields.items()).encode()
+        out += f'--{b}\r\nContent-Disposition: form-data; name="file"; filename="{name}"\r\nContent-Type: {kind}\r\n\r\n'.encode() + raw + b"\r\n"
+        return out + f"--{b}--\r\n".encode(), f"multipart/form-data; boundary={b}"
     out = (f'--{b}\r\nContent-Disposition: form-data; name="payload_json"\r\nContent-Type: application/json\r\n\r\n'
            + json.dumps(body, ensure_ascii=False) + "\r\n").encode("utf-8")
     for i, x in enumerate(files):
@@ -97,10 +103,11 @@ class Api:
     def call(self, method: str, path: str, body=None, reason: str | None = None):
         ctype, data = "application/json", None
         files = body.get("_files") or body.get("_blobs") if isinstance(body, dict) else None
+        form = body.get("_form") if isinstance(body, dict) else None
         if isinstance(body, dict):
-            body = {k: v for k, v in body.items() if k not in ("_files", "_blobs")}
+            body = {k: v for k, v in body.items() if k not in ("_files", "_blobs", "_form")}
         if files:
-            data, ctype = _multipart(body, files)
+            data, ctype = _multipart(body, files, form)
         elif body is not None:
             data = json.dumps(body, ensure_ascii=False).encode("utf-8")
         # Команды «создать» нельзя слепо повторять после обрыва: может получиться дубль.

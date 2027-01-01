@@ -1,6 +1,7 @@
 color: 5B8CFF
 image: welcome.jpg
 buttons: play
+jump: nick about language
 === RU: 👋 Добро пожаловать в {game}!
 Снайперский шутер в Roblox, где один выстрел решает всё.
 

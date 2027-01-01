@@ -275,8 +275,30 @@ class Texts:
             msg["components"] = rows
         return msg
 
+    def info_message(self, doc: Doc, state: dict, lang=None) -> dict:
+        """Постоянный текст канала: карточка с баннером, разделами и кнопками внутри."""
+        msg = self.message(doc, state, lang=lang)
+        return as_card(msg, self.jumps(doc, state, lang))
+
+    def jumps(self, doc: Doc, state: dict, lang) -> list:
+        """Кнопки «перейти в канал»: строка jump: chat clips help. Работают без бота, их открывает сам Discord."""
+        chans, gid, out = state.get("channels", {}), state.get("guild"), []
+        for key in doc.meta.get("jump", "").split():
+            if key == "language":
+                out.append(({"ru": "Язык", "en": "Language"}[lang or "en"], "🌐", f"https://discord.com/channels/{gid}/customize-community"))
+            elif key in JUMP:
+                cid = chans.get(f"{key}.{lang}") or chans.get(key)
+                if cid:
+                    emoji, ru, en = JUMP[key]
+                    out.append((ru if lang == "ru" else en, emoji, f"https://discord.com/channels/{gid}/{cid}"))
+            else:
+                raise TextError(f"В файле {doc.name}.txt строка jump: не знаю канал {key}")
+        return out if gid else []
+
     @staticmethod
     def title(msg: dict) -> str:
+        if is_card(msg):
+            return uncard(msg)["title"]
         if "poll" in msg:
             return msg["poll"]["question"]["text"]
         return next(e["title"] for e in msg["embeds"] if e.get("title"))
@@ -297,6 +319,68 @@ class Texts:
             out.insert(0, f"[картинка: {doc.meta['image']}]")
         out.append("Уведомление: " + ping.get(doc.meta.get("ping", "no").lower(), "никого не зовём"))
         return "\n\n".join(out)
+
+
+# ------------------------------------------------ карточки: новый вид сообщений Discord (Components V2)
+
+CARD = 1 << 15
+JUMP = {"news": ("📢", "Новости", "News"), "updates": ("🛠️", "Обновления", "Updates"), "about": ("🎮", "Об игре", "About the game"),
+        "contests": ("🏆", "Конкурсы", "Contests"), "entries": ("🏅", "Работы", "Entries"), "chat": ("💬", "Чат", "Chat"),
+        "lfg": ("🎯", "Найти команду", "Find a team"), "clips": ("📸", "Клипы", "Clips"), "art": ("🎨", "Арт", "Art"),
+        "bugs": ("🐞", "Баги", "Bugs"), "ideas": ("💡", "Идеи", "Ideas"), "help": ("🛟", "Жалобы", "Help"),
+        "nick": ("🏷️", "Ник в Roblox", "Roblox username"), "links": ("🔗", "Ссылки", "Links")}
+HEAD = re.compile(r"^((?:[^\w\s*]+ )?)\*\*([^*\n.]+?):?\*\*$")   # строка целиком жирная: это заголовок раздела
+
+
+def is_card(m: dict) -> bool:
+    return bool(m.get("flags", 0) & CARD)
+
+
+def card(title: str, text: str, color: int, image: str | None, rows: list) -> dict:
+    """rows: ряды кнопок Discord. image: имя приложенного файла."""
+    parts = [p for p in re.split(r"\n{2,}", text.strip()) if p.strip()]
+    heads = sum(bool(HEAD.match(p.split("\n")[0])) for p in parts)
+    body, block = [], ["## " + title]
+    for p in parts:
+        first, _, rest = p.partition("\n")
+        g = HEAD.match(first)
+        if g and heads <= 5:   # мало разделов: у каждого свой заголовок и черта сверху
+            body.append("\n".join(block))
+            block = [f"### {g[1]}{g[2]}" + ("\n" + rest if rest else "")]
+        else:
+            block.append(("" if len(block) == 1 and block[0].startswith("## ") else "\n") + p)
+    body.append("\n".join(block))
+    inside = [{"type": 12, "items": [{"media": {"url": "attachment://" + image}}]}] if image else []
+    for i, x in enumerate(body):
+        inside += ([{"type": 14, "divider": True, "spacing": 1}] if i else []) + [{"type": 10, "content": x}]
+    if rows:
+        inside += [{"type": 14, "divider": False, "spacing": 1}] + rows
+    if len(title) + len(text) > 3800:
+        raise TextError(f"Текст «{title}» слишком длинный для карточки: больше 3800 знаков")
+    return {"flags": CARD, "components": [{"type": 17, "accent_color": color, "components": inside}]}
+
+
+def as_card(msg: dict, jumps=()) -> dict:
+    """Готовое сообщение с постом превращает в карточку. Служебные тексты на двух языках сюда не попадают."""
+    e = next(x for x in msg["embeds"] if x.get("title"))
+    links = [{"type": 2, "style": 5, "label": n, "emoji": {"name": i}, "url": u} for n, i, u in jumps]
+    rows = msg.get("components", []) + [{"type": 1, "components": links[i:i + 5]} for i in range(0, len(links), 5)]
+    out = card(e["title"], e["description"], e["color"], (msg.get("attachments") or [{}])[0].get("filename"), rows)
+    return {**{k: v for k, v in msg.items() if k in ("allowed_mentions", "attachments", "_files")}, **out}
+
+
+def uncard(m: dict) -> dict:
+    """Карточка обратно в заголовок, текст, цвет, картинку и ряды кнопок."""
+    box = next((c for c in m.get("components") or [] if c["type"] == 17), {"components": m.get("components") or []})
+    texts = [c["content"] for c in box["components"] if c["type"] == 10]
+    first, _, rest = (texts or [""])[0].partition("\n")
+    title = first[3:] if first.startswith("## ") else ""
+    parts = [x for x in [rest.strip("\n") if title else (texts or [""])[0], *texts[1:]] if x]
+    text = "\n\n".join(re.sub(r"^### ((?:[^\w\s*]+ )?)(.+)", r"\1**\2**", x) for x in parts)
+    media = next((c["items"][0]["media"] for c in box["components"] if c["type"] == 12), None)
+    return {"title": title, "text": text, "color": box.get("accent_color"), "image": media and media["url"],
+            "rows": [{"type": 1, "components": [{k: b[k] for k in ("type", "style", "label", "emoji", "url") if b.get(k) is not None} for b in c["components"]]}
+                     for c in box["components"] if c["type"] == 1]}
 
 
 def fingerprint(msg: dict) -> str:

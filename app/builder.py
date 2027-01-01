@@ -7,7 +7,7 @@ import hashlib
 import os
 
 import store
-from content import ROOT, Doc, Settings, TextError, Texts, fingerprint
+from content import ROOT, Doc, Settings, TextError, Texts, fingerprint, is_card, uncard
 from discord_api import Api, ApiError, Unclear, explain
 
 REASON = "Server setup script"
@@ -62,38 +62,38 @@ TEXT, VOICE, CATEGORY, NEWS, FORUM = 0, 2, 4, 5, 15
 # Каналы каждой языковой папки: ключ, название по-русски, по-английски, тип, доступ, медленный режим в секундах.
 # Новости выходят в обеих папках, но каждая зовёт только роль своего языка, поэтому вторая папка не мешает.
 PER_LANG = [
-    ("news", "📢новости", "📢news", NEWS, "read", 0),
-    ("updates", "🛠️обновления", "🛠️updates", NEWS, "read", 0),
-    ("about", "🎮об-игре", "🎮about", TEXT, "read", 0),
-    ("links", "🔗ссылки", "🔗links", TEXT, "read", 0),
-    ("contests", "🏆конкурсы", "🏆contests", TEXT, "read", 0),
-    ("entries", "🏅работы", "🏅entries", FORUM, "open", 60),
-    ("chat", "💬чат", "💬general", TEXT, "open", 3),
-    ("lfg", "🎯поиск-команды", "🎯look-for-team", TEXT, "open", 120),
-    ("clips", "📸клипы", "📸clips", TEXT, "open", 30),
-    ("art", "🎨арт-и-мемы", "🎨art-and-memes", TEXT, "open", 30),
-    ("bugs", "🐞баги", "🐞bugs", FORUM, "open", 60),
-    ("ideas", "💡идеи", "💡ideas", FORUM, "open", 60),
-    ("help", "🛟жалобы", "🛟help", TEXT, "ticket", 0),
+    ("news", "📢・новости", "📢・news", NEWS, "read", 0),
+    ("updates", "🛠️・обновления", "🛠️・updates", NEWS, "read", 0),
+    ("about", "🎮・об-игре", "🎮・about", TEXT, "read", 0),
+    ("links", "🔗・ссылки", "🔗・links", TEXT, "read", 0),
+    ("contests", "🏆・конкурсы", "🏆・contests", TEXT, "read", 0),
+    ("entries", "🏅・работы", "🏅・entries", FORUM, "open", 60),
+    ("chat", "💬・чат", "💬・general", TEXT, "open", 3),
+    ("lfg", "🎯・поиск-команды", "🎯・look-for-team", TEXT, "open", 120),
+    ("clips", "📸・клипы", "📸・clips", TEXT, "open", 30),
+    ("art", "🎨・арт-и-мемы", "🎨・art-and-memes", TEXT, "open", 30),
+    ("bugs", "🐞・баги", "🐞・bugs", FORUM, "open", 60),
+    ("ideas", "💡・идеи", "💡・ideas", FORUM, "open", 60),
+    ("help", "🛟・жалобы", "🛟・help", TEXT, "ticket", 0),
     ("voice", "🔊 Отряд", "🔊 Squad", VOICE, "open", 0),
 ]
 # ключ, название, тип, категория, доступ, медленный режим
 CHANNELS = [
     ("cat-info", "🎯 SNIPE RUSH", CATEGORY, None, "open", 0),
-    ("start", "👋start", TEXT, "cat-info", "read", 0),
-    ("nick", "🏷️roblox-nick", TEXT, "cat-info", "open", 30),
+    ("start", "👋・start", TEXT, "cat-info", "read", 0),
+    ("nick", "🏷️・roblox-nick", TEXT, "cat-info", "open", 30),
 ]
 for _n, _lang, _title in ((2, "en", "ENGLISH"), (1, "ru", "РУССКИЙ")):   # английский основной
     CHANNELS.append((f"cat.{_lang}", _title, CATEGORY, None, "open", 0))
     if _lang == "ru":   # общий start только на английском, русское приветствие живёт в своей папке
-        CHANNELS.append(("start.ru", "👋старт", TEXT, "cat.ru", "read", 0))
+        CHANNELS.append(("start.ru", "👋・старт", TEXT, "cat.ru", "read", 0))
     CHANNELS += [(f"{c[0]}.{_lang}", c[_n], c[3], f"cat.{_lang}", c[4], c[5]) for c in PER_LANG]
 CHANNELS += [
     ("cat-staff", "🔒 STAFF", CATEGORY, None, "staff", 0),
-    ("staff", "🔒staff", TEXT, "cat-staff", "staff", 0),
-    ("prizes", "🎁prizes", TEXT, "cat-staff", "staff", 0),
-    ("modlog", "🚨automod-log", TEXT, "cat-staff", "staff", 0),
-    ("bot-data", "🤖bot-data", TEXT, "cat-staff", "bot", 0),   # память бота и посты по расписанию
+    ("staff", "🔒・staff", TEXT, "cat-staff", "staff", 0),
+    ("prizes", "🎁・prizes", TEXT, "cat-staff", "staff", 0),
+    ("modlog", "🚨・automod-log", TEXT, "cat-staff", "staff", 0),
+    ("bot-data", "🤖・bot-data", TEXT, "cat-staff", "bot", 0),   # память бота и посты по расписанию
 ]
 _TAGS = {  # по-русски, по-английски, эмодзи, ставит только команда
     "entries": [("Клип", "Clip", "🎬", False), ("Арт", "Art", "🎨", False), ("Карта", "Map", "🗺️", False),
@@ -114,9 +114,12 @@ SWEAR = ["хуй*", "хуё*", "хуе*", "хуя*", "хуи*", "нахуй*", "
          "пидор*", "пидар*", "педик", "педики", "гандон*", "шлюх*", "шалав*", "сука", "суки", "сучка*", "чурка", "чурки",
          "хач", "хачи", "жид", "жиды", "нигер", "нигеры", "даун", "дауны", "сдохни"]
 
+STICKERS = {"gg": ("GG!", "handshake"), "one-shot": ("ONE SHOT", "dart"), "king": ("TOO EASY", "sunglasses"), "rush": ("RUSH!", "zap"),
+            "nice": ("NICE!", "fire")}
+
 
 def norm(name: str) -> str:
-    return name.replace("\ufe0f", "").casefold().strip()
+    return name.replace("\ufe0f", "").replace("・", "").casefold().strip()   # «📢・news» и «📢news» одно и то же
 
 
 class Builder:
@@ -138,7 +141,7 @@ class Builder:
     def check_texts(self):
         """До первого обращения к серверу: опечатка в файле не должна оставить его наполовину готовым."""
         for _, _, doc, _, lang in self.texts.info():
-            self.texts.message(doc, {}, lang=lang)
+            self.texts.info_message(doc, {"guild": "1"}, lang=lang)
         for doc in self.texts.posts():
             for lang in self.st.langs:
                 self.texts.message(doc, {}, lang=lang)
@@ -158,6 +161,7 @@ class Builder:
         self.me = self.api.get("/users/@me")
         self.state["bot"] = self.me["id"]
         self.guild = self.api.get(f"/guilds/{self.gid}")
+        self.state["guild"] = self.gid
         self.live = {c["id"]: c for c in self.api.get(f"/guilds/{self.gid}/channels")}
         self.live_roles = {r["id"]: r for r in self.guild["roles"]}
         member = self.api.get(f"/guilds/{self.gid}/members/{self.me['id']}")
@@ -358,6 +362,41 @@ class Builder:
             self.save()
             self.say(f"  + {label}")
 
+    def names(self):
+        """Ровные названия каналов вида «📢・news». Переименованное человеком не трогает."""
+        for key, name, typ, *_ in CHANNELS:
+            c = self.live.get(self.state["channels"].get(key))
+            if c and c["name"] != name and norm(c["name"]) == norm(name):
+                c["name"] = self.api.patch(f"/channels/{c['id']}", {"name": name}, REASON)["name"]
+                self.say(f"  ~ канал «{name}»")
+
+    def pack(self):
+        """Свои смайлики и стикеры из папки look. Удалённые человеком не возвращает."""
+        done = self.state.setdefault("pack", [])
+        for kind, path in (("emoji", "emojis"), ("stickers", "stickers")):
+            folder = os.path.join(ROOT, "look", kind)
+            files = sorted(f for f in os.listdir(folder) if f.endswith(".png")) if os.path.isdir(folder) else []
+            todo = [f for f in files if f"{kind}/{f}" not in done]
+            have = {x["name"] for x in self.api.get(f"/guilds/{self.gid}/{path}")} if todo else set()
+            for f in todo:
+                name, tags = STICKERS.get(f[:-4], (f[:-4], "dart"))
+                with open(os.path.join(folder, f), "rb") as x:
+                    raw = x.read()
+                if name not in have:
+                    body = {"name": name, "image": "data:image/png;base64," + base64.b64encode(raw).decode()} if kind == "emoji" else \
+                        {"_form": {"name": name, "description": self.st.game, "tags": tags}, "_blobs": [(f, raw, "image/png")]}
+                    try:
+                        self._create(f"/guilds/{self.gid}/{path}", body, lambda: next(
+                            (x for x in self.api.get(f"/guilds/{self.gid}/{path}") if x["name"] == name), None))
+                    except ApiError as e:
+                        self.notes.append(f"Не добавилось «{name}»: {explain(e)}")
+                        if e.code in (30008, 30039):   # мест больше нет
+                            break
+                        continue
+                    self.say(f"  + {'смайлик' if kind == 'emoji' else 'стикер'} «{name}»")
+                done.append(f"{kind}/{f}")
+                self.save()
+
     def owner(self):
         rid, oid = self.state["roles"].get("dev"), self.guild["owner_id"]
         if rid in self.live_roles and not self.state["once"].get("owner"):
@@ -375,7 +414,7 @@ class Builder:
         for m in self.api.get(f"/channels/{cid}/messages?limit=100"):
             if m["author"]["id"] != self.me["id"]:
                 continue
-            if any(e.get("title") == title for e in m.get("embeds") or []) or \
+            if is_card(m) and uncard(m)["title"] == title or any(e.get("title") == title for e in m.get("embeds") or []) or \
                     (m.get("poll") and m["poll"]["question"].get("text") == title):
                 return m
         return None
@@ -392,7 +431,7 @@ class Builder:
             cid = self.state["channels"].get(chan)
             if cid not in self.live:
                 continue
-            msg = self.texts.message(doc, self.state, lang=lang)
+            msg = self.texts.info_message(doc, self.state, lang)
             h, old = fingerprint(msg), self.state["messages"].get(key)
             if old and old["channel"] == cid:
                 try:
@@ -412,7 +451,7 @@ class Builder:
                 own = self.find_own(cid, self.texts.title(msg))
                 old = own and {"id": own["id"], "pinned": own.get("pinned")}
             if old:
-                self.api.patch(f"/channels/{cid}/messages/{old['id']}", msg)
+                self.api.patch(f"/channels/{cid}/messages/{old['id']}", dict(msg, content=None, embeds=None))   # прежний вид убираем
                 mid = old["id"]
                 self.say(f"  ~ текст «{doc.name}» обновлён")
             else:
@@ -591,6 +630,9 @@ class Builder:
         self.look()
         self.say("Тексты")
         self.messages()
+        self.names()
+        self.say("Смайлики и стикеры")
+        self.pack()
         self.say("Автомодерация")
         self.automod()
         self.say("Знакомство с сервером")

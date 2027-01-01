@@ -13,15 +13,13 @@ import uuid
 import store
 from discord_api import ApiError, Unclear, download
 
-NAME = "🤖bot-data"
 LEASE = dt.timedelta(minutes=10)     # столько живёт замок, если его владелец пропал
 _here = threading.RLock()            # внутри программы очередь своя
 
 
 def find_channel(api, gid: str) -> str | None:
-    want = NAME.replace("\ufe0f", "")
     return next((c["id"] for c in api.get(f"/guilds/{gid}/channels")
-                 if c["type"] == 0 and c["name"].replace("\ufe0f", "") == want), None)
+                 if c["type"] == 0 and c["name"].endswith("bot-data")), None)
 
 
 def created(snowflake: str) -> dt.datetime:
