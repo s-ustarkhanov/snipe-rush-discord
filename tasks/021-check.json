@@ -1,0 +1,1 @@
+{"steps":[{"do":"api","method":"GET","path":"/channels/1586225276444999721/messages?limit=10"},{"do":"api","method":"GET","path":"/channels/1586225487191998566/messages?limit=10"},{"do":"api","method":"GET","path":"/guilds/1586224927860719748/channels"}]}
