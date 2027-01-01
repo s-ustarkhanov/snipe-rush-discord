@@ -123,6 +123,30 @@ class Runner:
         store.write(self.gid, st)
         return {"message_content": bool(now & (1 << 18 | 1 << 19))}
 
+    def do_probe(self, s):
+        """Примет ли Discord запросы панели прямо из браузера: смотрит только заголовки ответа."""
+        import urllib.error
+        import urllib.request
+        out = {}
+        st = self.builder().state
+        bd = st["channels"]["bot-data"]
+        m = next(m for m in self.api.get(f"/channels/{bd}/messages?limit=20") if m["content"].startswith("STATE"))
+        ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+        for name, method, url, extra in (
+                ("get", "GET", f"{da.API}/guilds/{self.gid}", {"Authorization": "Bot " + self.api._token}),
+                ("preflight", "OPTIONS", f"{da.API}/guilds/{self.gid}", {
+                    "Access-Control-Request-Method": "PATCH",
+                    "Access-Control-Request-Headers": "authorization,content-type,x-audit-log-reason"}),
+                ("cdn", "GET", m["attachments"][0]["url"], {})):
+            req = urllib.request.Request(url, method=method, headers=dict(extra, **{"User-Agent": ua, "Origin": s["origin"]}))
+            try:
+                with urllib.request.urlopen(req, timeout=20) as r:
+                    out[name] = {"status": r.status, **{k: v for k, v in r.headers.items() if k.lower().startswith("access-control")}}
+            except urllib.error.HTTPError as e:
+                out[name] = {"status": e.code, "body": e.read()[:300].decode("utf-8", "replace"),
+                             **{k: v for k, v in e.headers.items() if k.lower().startswith("access-control")}}
+        return out
+
     def do_arrange(self, s):
         """Привести принятые каналы к папкам: название, папка, описание, права, метки и порядок. Ничего не удаляет.
         keep_names: каналы, которые человек назвал сам."""
