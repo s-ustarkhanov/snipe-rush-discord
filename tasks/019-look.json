@@ -1,0 +1,1 @@
+{"steps":[{"do":"look"},{"do":"api","method":"PATCH","path":"/channels/1586417428064108716","body":{"name":"📢・announcements"}}]}
