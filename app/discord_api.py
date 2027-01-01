@@ -58,16 +58,33 @@ def _short(body) -> str:
     return msg[:600]
 
 
+def download(url: str) -> bytes:
+    """Файл из сообщения Discord. Другим адресам веры нет: ссылка могла прийти из чужого сообщения."""
+    if not (re.match(r"^https://(cdn\.discordapp\.com|media\.discordapp\.net)/", url) or _test and url.startswith(API)):
+        raise Unclear()
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=30) as r:
+                return r.read(30_000_000)
+        except OSError:
+            time.sleep(attempt)
+    raise Unclear()
+
+
 def _multipart(body: dict, files: list):
     b = "----bot" + uuid.uuid4().hex
     out = (f'--{b}\r\nContent-Disposition: form-data; name="payload_json"\r\nContent-Type: application/json\r\n\r\n'
            + json.dumps(body, ensure_ascii=False) + "\r\n").encode("utf-8")
-    for i, path in enumerate(files):
-        name = os.path.basename(path)
-        kind = "image/png" if name.endswith(".png") else "image/jpeg"
-        with open(path, "rb") as f:
-            out += (f'--{b}\r\nContent-Disposition: form-data; name="files[{i}]"; filename="{name}"\r\n'
-                    f"Content-Type: {kind}\r\n\r\n").encode() + f.read() + b"\r\n"
+    for i, x in enumerate(files):
+        if isinstance(x, tuple):
+            name, raw, kind = x
+        else:
+            name = os.path.basename(x)
+            kind = "image/png" if name.endswith(".png") else "image/jpeg"
+            with open(x, "rb") as f:
+                raw = f.read()
+        out += (f'--{b}\r\nContent-Disposition: form-data; name="files[{i}]"; filename="{name}"\r\n'
+                f"Content-Type: {kind}\r\n\r\n").encode() + raw + b"\r\n"
     return out + f"--{b}--\r\n".encode(), f"multipart/form-data; boundary={b}"
 
 
@@ -78,9 +95,9 @@ class Api:
 
     def call(self, method: str, path: str, body=None, reason: str | None = None):
         ctype, data = "application/json", None
-        files = body.get("_files") if isinstance(body, dict) else None
+        files = body.get("_files") or body.get("_blobs") if isinstance(body, dict) else None
         if isinstance(body, dict):
-            body = {k: v for k, v in body.items() if k != "_files"}
+            body = {k: v for k, v in body.items() if k not in ("_files", "_blobs")}
         if files:
             data, ctype = _multipart(body, files)
         elif body is not None:

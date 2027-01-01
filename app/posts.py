@@ -66,7 +66,7 @@ class Posts:
         if doc.meta.get("needs_link", "").lower() == "yes" and not self.texts.st.link:
             raise TextError("В settings.ini не заполнена ссылка на игру: game_link. Без неё пост публиковать рано.")
         chan = doc.meta.get("channel", "news")
-        if chan not in ("news", "updates"):
+        if chan not in ("news", "updates", "contests", "chat", "lfg", "clips", "art"):
             raise TextError(f"В файле {doc.name}.txt строка channel: может быть news или updates")
         now = now or utcnow()
         urls = []
@@ -208,6 +208,10 @@ class Posts:
         n = Commands(self).run(now)
         if n:
             done.append(f"команд: {n}")
+        import schedule
+        n = schedule.run(self, now)
+        if n:
+            done.append(f"вышло запланированных постов: {n}")
         threads = self._threads()
         n = self.watch(threads)
         if n:

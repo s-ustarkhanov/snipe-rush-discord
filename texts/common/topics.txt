@@ -15,3 +15,4 @@ staff: Только для команды. Сюда приходят сводк�
 modlog: Что заблокировал AutoMod
 bugs: **Одна тема, один баг.** Прежде поищи, вдруг о нём уже написали.⏎⏎1. Что делал и что случилось⏎2. Где: режим, карта или меню⏎3. Телефон, компьютер, планшет или консоль⏎4. Повторяется или было один раз⏎5. Скриншот или видео⏎⏎Дыры, которые дают преимущество, пиши лично в {#help}. ‖ **One post, one bug.** Search first. Tell us what you did, what happened, which mode and map, your device, how often, and add a screenshot. Send exploits privately in {#help}.
 ideas: **Одна тема, одна идея.** Нравится чужая? Поставь 👍, так видно, чего хочет большинство.⏎⏎Объясни, зачем это игре: что станет интереснее или удобнее. ‖ **One post, one idea.** Like someone else's? Add 👍. Say why the game needs it.
+bot-data: Память бота и посты по расписанию. Не удаляй и не пиши сюда

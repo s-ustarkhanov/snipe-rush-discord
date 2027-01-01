@@ -18,6 +18,7 @@ import posts as ps
 import store
 from builder import CATEGORY, CHANNELS, FORUM, ROLES, TAGS, VOICE, Builder
 from commands import Commands
+from memory import Shared
 from content import ROOT, Settings, TextError, fingerprint
 
 TASKS = os.path.join(ROOT, "tasks")
@@ -136,7 +137,7 @@ class Runner:
             body = {} if key in s.get("keep_names", []) or c["name"] == name else {"name": name}
             if parent and c.get("parent_id") != ids.get(parent):
                 body["parent_id"] = ids[parent]
-            if key not in ("cat-staff", "staff", "prizes", "modlog"):
+            if key not in ("cat-staff", "staff", "prizes", "modlog", "bot-data"):
                 want = b.overwrites(access)
                 have = {(o["id"], o["type"], str(o["allow"]), str(o["deny"])) for o in c.get("permission_overwrites", [])}
                 if {(o["id"], o["type"], o["allow"], o["deny"]) for o in want} != have:
@@ -275,6 +276,19 @@ def main() -> int:
         report("status", dict(base, status="бот ещё не на сервере" if not guilds else "бот на нескольких серверах"))
         return 0
     store.write("current", {"guild": gid})
+    try:
+        # Память общая с программой на компьютере; в открытом репозитории она не остаётся.
+        with Shared(api, gid, me["id"], wait=240, keep=False):
+            return work(api, gid, base)
+    except store.Busy:
+        report("status", dict(base, status="работает", last="занято: работает программа на компьютере"))
+        return int(bool(pending()))
+    except (da.ApiError, da.Unclear) as e:
+        report("status", dict(base, status="ошибка", error=da.explain(e)))
+        return 1
+
+
+def work(api, gid: str, base: dict) -> int:
     code = 0
     for name in pending():
         mark(name)   # до выполнения: после сбоя задача не выполнится второй раз сама

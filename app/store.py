@@ -76,8 +76,19 @@ def write(name: str, data: dict):
     os.replace(tmp, _path(name))
 
 
+def remove(name: str):
+    try:
+        os.remove(_path(name))
+    except FileNotFoundError:
+        pass
+
+
 class Busy(Exception):
     pass
+
+
+class Missing(Exception):
+    """Общей памяти в Discord ещё нет."""
 
 
 class Lock:

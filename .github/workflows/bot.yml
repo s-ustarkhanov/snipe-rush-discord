@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths: ["tasks/**", ".github/workflows/bot.yml"]
   schedule:
-    - cron: "23 * * * *"   # посты по плану и команды из Discord
+    - cron: "3,13,23,33,43,53 * * * *"   # посты по расписанию и команды из Discord
   workflow_dispatch:
 
 permissions:

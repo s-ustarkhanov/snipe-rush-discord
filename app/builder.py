@@ -93,6 +93,7 @@ CHANNELS += [
     ("staff", "🔒staff", TEXT, "cat-staff", "staff", 0),
     ("prizes", "🎁prizes", TEXT, "cat-staff", "staff", 0),
     ("modlog", "🚨automod-log", TEXT, "cat-staff", "staff", 0),
+    ("bot-data", "🤖bot-data", TEXT, "cat-staff", "bot", 0),   # память бота и посты по расписанию
 ]
 _TAGS = {  # по-русски, по-английски, эмодзи, ставит только команда
     "entries": [("Клип", "Clip", "🎬", False), ("Арт", "Art", "🎨", False), ("Карта", "Map", "🗺️", False),
@@ -217,6 +218,8 @@ class Builder:
         elif access == "ticket":
             ev["deny"] = bits("SEND_MESSAGES", "CREATE_PUBLIC_THREADS")
             ev["allow"] = bits("CREATE_PRIVATE_THREADS", "SEND_MESSAGES_IN_THREADS")
+        elif access == "bot":   # видят только владелец и администраторы
+            ev["deny"] = bits("VIEW_CHANNEL")
         elif access == "staff":
             ev["deny"] = bits("VIEW_CHANNEL")
             for key in ("dev", "mod"):
@@ -244,7 +247,7 @@ class Builder:
             return next((c for c in self.live.values() if norm(c["name"]) == norm(name) and c["type"] in kinds), None)
 
         c = find()
-        if c and access == "staff" and not self._hidden(c):
+        if c and access in ("staff", "bot") and not self._hidden(c):
             raise TextError(f"На сервере уже есть канал «{name}», и его видят все. Переименуй его или закрой, "
                             "а потом запусти ещё раз: туда пойдут служебные сообщения.")
         if not c:
@@ -600,7 +603,7 @@ class Builder:
         self.live = {c["id"]: c for c in self.api.get(f"/guilds/{self.gid}/channels")}
         want = [(k, n, a) for k, n, _, _, a, _ in CHANNELS if self.state["channels"].get(k)]
         missing = [n for k, n, _ in want if self.state["channels"][k] not in self.live]
-        exposed = [n for k, n, a in want if a == "staff" and self.state["channels"][k] in self.live
+        exposed = [n for k, n, a in want if a in ("staff", "bot") and self.state["channels"][k] in self.live
                    and not self._hidden(self.live[self.state["channels"][k]])]
         for n in exposed:
             self.notes.append(f"ВАЖНО: «{n}» видят все участники. Закрой его: Настроить канал → Права доступа.")
