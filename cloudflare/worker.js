@@ -318,7 +318,7 @@ export default {
     const url = new URL(req.url), p = url.pathname;
     try {
       if (p === "/health") { // достаёт ли сайт до Roblox: проверяем на аккаунте самого Roblox, не чаще раза в минуту
-        if (!health || Date.now() - health.at > 6e4) health = { at: Date.now(), roblox: await look(env, "Roblox").then(async u => u ? (u.face ? "ник и аватар" : "ник без аватара") + ((await hands(env, "").about(u.id)) ? ", описание профиля" : ", описание пустое") : "не найден").catch( e => String(e.message).slice(0, 60)) };
+        if (!health || Date.now() - health.at > 6e4) health = { at: Date.now(), roblox: await look(env, "Roblox").then(async u => u ? (u.face ? "ник и аватар" : "ник без аватара") + ", длина описаний " + (await Promise.all([1, 156, 261, 2, 80254, 21557].map(i => hands(env, "").about(i).then(x => x.length, e => String(e.message))))).join(" ") : "не найден").catch( e => String(e.message).slice(0, 60)) };
         return json({ roblox: health.roblox });
       }
       if (p === "/interactions") return req.method === "POST" ? await pressed(req, env, ctx, url.origin) : new Response("no", { status: 405 });
