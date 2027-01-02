@@ -137,6 +137,7 @@ class Texts:
             rows += [("rooms", "rooms", False)] if self.st.voice else []
             out += [(f"{n}.{lang}", f"{chan}.{lang}", Doc(self._common(n)), pin, lang) for n, chan, pin in rows]
         out += [(f"{n}.{lang}", f"crew.{lang}", Doc(self._common(n)), True, lang) for n in ("crew-rules", "crew-ladder") for lang in self.st.langs]
+        out += [(f"booster-room.{lang}", "booster", Doc(self._common("booster-room")), True, lang) for lang in self.st.langs]
         return out + [("prizes", "prizes", Doc(self._common("prizes")), True, None),
                       ("staff", "staff", Doc(self._common("staff")), True, None)]
 
@@ -282,6 +283,14 @@ class Texts:
         if doc.meta.get("forms"):
             lg, row = lang or "en", []
             for key in doc.meta["forms"].split():
+                if key == "colors":   # список цветов ника для бустеров
+                    names = {"red": "Красный", "orange": "Оранжевый", "yellow": "Жёлтый", "green": "Зелёный", "blue": "Голубой", "violet": "Фиолетовый"}
+                    roles = state.get("roles", {})
+                    opts = [{"label": ru if lg == "ru" else k.capitalize(), "value": roles.get(f"color-{k}") or k, "emoji": {"name": e}}
+                            for (k, ru), e in zip(names.items(), "🔴🟠🟡🟢🔵🟣")]
+                    opts.append({"label": "Обычный розовый" if lg == "ru" else "Default pink", "value": "none", "emoji": {"name": "💜"}})
+                    row.append({"type": 3, "custom_id": f"color:{lg}", "placeholder": "Выбери цвет ника" if lg == "ru" else "Pick your name color", "options": opts})
+                    continue
                 if key not in FORMS:
                     raise TextError(f"В файле {doc.name}.txt строка forms: не знаю анкету {key}")
                 style, emoji, ru, en = FORMS[key]
@@ -395,7 +404,7 @@ def uncard(m: dict) -> dict:
     text = "\n\n".join(re.sub(r"^### ((?:[^\w\s*]+ )?)(.+)", r"\1**\2**", x) for x in parts)
     media = next((c["items"][0]["media"] for c in box["components"] if c["type"] == 12), None)
     return {"title": title, "text": text, "color": box.get("accent_color"), "image": media and media["url"],
-            "rows": [{"type": 1, "components": [{k: b[k] for k in ("type", "style", "label", "emoji", "url", "custom_id") if b.get(k) is not None} for b in c["components"]]}
+            "rows": [{"type": 1, "components": [{k: b[k] for k in ("type", "style", "label", "emoji", "url", "custom_id", "placeholder", "options") if b.get(k) is not None} for b in c["components"]]}
                      for c in box["components"] if c["type"] == 1]}
 
 

@@ -53,7 +53,7 @@ def name_of(u: dict) -> str:
 
 
 FILES = ("Your files are too big", "Файлы для бота слишком большие")
-WANT = {"🛡️": "mod", "🤝": "helper", "🎥": "creator"}
+WANT = {"🛡️": "mod", "🤝": "helper", "🎥": "creator", "▶️": "youtuber", "🔴": "streamer"}
 PUNISH = ("ban", "kick", "mute")
 DANGER = sum(1 << b for b in (3, 4, 5, 28, 29))   # администратор, каналы, сервер, роли, вебхуки
 HELLO = {   # по-русски, по-английски
@@ -61,8 +61,10 @@ HELLO = {   # по-русски, по-английски
                "welcome to the team! 🤝 You have the Helper role now. Check out {crew}: it says who does what, and you can ask for advice there."),
     "mod": ("добро пожаловать в команду! 🛡️ Теперь у тебя роль Moderator. Сначала прочитай две карточки в {crew}: кто что делает и за что какое наказание. И включи в Discord двухфакторную защиту, чтобы твой аккаунт не украли.",
             "welcome to the team! 🛡️ You have the Moderator role now. First read the two cards in {crew}: who does what, and what each violation gets. Please turn on two-factor authentication in Discord so nobody steals your account."),
-    "creator": ("рады тебе! 🎥 Теперь у тебя роль Creator и показ экрана в голосовых. Кидай видео и стримы по игре в канал с клипами, лучшие можем показать в новостях.",
-                "great to have you! 🎥 You have the Creator role and screen share in voice now. Drop your videos and streams about the game in the clips channel, we may show the best ones in the news.")}
+    "creator": ("рады тебе! 🎥 Теперь у тебя роль Creator. Кидай видео и стримы по игре в канал с клипами, лучшие можем показать в новостях.",
+                "great to have you! 🎥 You have the Creator role now. Drop your videos and streams about the game in the clips channel, we may show the best ones in the news.")}
+for _k, _n in (("youtuber", "YouTuber"), ("streamer", "Streamer")):
+    HELLO[_k] = tuple(x.replace("Creator", _n) for x in HELLO["creator"])
 NOT_NOW = ("спасибо за заявку! Сейчас мы взяли других, но это не навсегда. Играй, общайся, помогай новичкам и попробуй ещё раз через месяц.",
            "thanks for applying! We went with other people this time, but it's not forever. Play, chat, help newcomers and try again in a month.")
 
@@ -212,7 +214,7 @@ class Panel:
             except da.ApiError:
                 return []
         mine = store.read(self.gid).get("roles", {})
-        return bool({mine.get(k) for k in ("dev", "headmod", "mod", "helper")} & set(self.fresh("m" + uid, 300, load)))
+        return bool({mine.get(k) for k in ("dev", "admin", "headmod", "mod", "helper")} & set(self.fresh("m" + uid, 300, load)))
 
     def _threads(self, kind: str, closed: bool) -> list:
         k = self.keys()
@@ -409,7 +411,7 @@ class Panel:
                 raise Problem("На сервере нет этой роли.")
             door = store.read(self.gid).get("roles", {}).get(f"crew-{lang}")   # пускает в закрытую папку команды своего языка
             try:
-                for r in [rid] + ([door] if door and role != "creator" else []):
+                for r in [rid] + ([door] if door and role in ("mod", "helper") else []):
                     self.api.put(f"/guilds/{self.gid}/members/{uid}/roles/{r}", None, "Accepted to the team")
             except da.ApiError as e:
                 if e.status == 404:
@@ -900,7 +902,7 @@ class Panel:
         days = 30 if str(a.get("days")) == "30" else 7
         entries, users = self.fresh(f"audit{days}", 30, lambda: self._audit(days))
         mine, names = store.read(self.gid).get("roles", {}), {c["id"]: c["name"] for c in self.channels()}
-        crew = {mine[k]: k for k in ("dev", "headmod", "mod", "helper") if mine.get(k)}
+        crew = {mine[k]: k for k in ("dev", "admin", "headmod", "mod", "helper") if mine.get(k)}
         sides = {mine[f"crew-{x}"]: x for x in ("ru", "en") if mine.get(f"crew-{x}")}
         rows = []
         for e in entries:

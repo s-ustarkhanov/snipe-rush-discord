@@ -16,8 +16,8 @@ BIT = {n: 1 << b for n, b in dict(
     CREATE_INSTANT_INVITE=0, KICK_MEMBERS=1, BAN_MEMBERS=2, ADMINISTRATOR=3, MANAGE_CHANNELS=4, MANAGE_GUILD=5,
     ADD_REACTIONS=6, VIEW_AUDIT_LOG=7, STREAM=9, VIEW_CHANNEL=10, SEND_MESSAGES=11, SEND_TTS_MESSAGES=12, MANAGE_MESSAGES=13,
     EMBED_LINKS=14, ATTACH_FILES=15, READ_MESSAGE_HISTORY=16, MENTION_EVERYONE=17, MUTE_MEMBERS=22, MOVE_MEMBERS=24, MANAGE_NICKNAMES=27,
-    MANAGE_ROLES=28, MANAGE_WEBHOOKS=29, MANAGE_THREADS=34, CREATE_PUBLIC_THREADS=35, CREATE_PRIVATE_THREADS=36,
-    SEND_MESSAGES_IN_THREADS=38, MODERATE_MEMBERS=40, SEND_POLLS=49, USE_EXTERNAL_APPS=50, PIN_MESSAGES=51,
+    MANAGE_ROLES=28, MANAGE_WEBHOOKS=29, MANAGE_EVENTS=33, MANAGE_THREADS=34, CREATE_PUBLIC_THREADS=35, CREATE_PRIVATE_THREADS=36,
+    SEND_MESSAGES_IN_THREADS=38, MODERATE_MEMBERS=40, CREATE_EVENTS=44, SEND_POLLS=49, USE_EXTERNAL_APPS=50, PIN_MESSAGES=51,
     BYPASS_SLOWMODE=52).items()}
 
 
@@ -29,24 +29,31 @@ def bits(*names) -> int:
 MOD = bits("KICK_MEMBERS", "VIEW_AUDIT_LOG", "MANAGE_MESSAGES", "MANAGE_NICKNAMES", "MANAGE_THREADS",
            "MODERATE_MEMBERS", "PIN_MESSAGES", "BYPASS_SLOWMODE", "MUTE_MEMBERS", "MOVE_MEMBERS", "STREAM")
 HEADMOD = MOD | bits("BAN_MEMBERS")
+# Администратор ведёт сервер день за днём, но настройки, каналы и роли не трогает: так никто не раздаст власть друзьям.
+ADMIN = HEADMOD | bits("MANAGE_EVENTS", "CREATE_EVENTS", "MENTION_EVERYONE")
 # Чего обычным участникам нельзя: звать всех через @everyone, плодить ветки, вставлять чужие приложения.
-# Показ экрана и веб-камера в Discord одно право, поэтому оно только у команды, стримеров и VIP.
 EVERYONE_OFF = bits("MENTION_EVERYONE", "CREATE_PUBLIC_THREADS", "CREATE_PRIVATE_THREADS", "SEND_TTS_MESSAGES",
-                    "USE_EXTERNAL_APPS", "STREAM")
+                    "USE_EXTERNAL_APPS")
 BOT = bits("ADD_REACTIONS", "VIEW_CHANNEL", "SEND_MESSAGES", "EMBED_LINKS", "READ_MESSAGE_HISTORY", "MENTION_EVERYONE", "SEND_POLLS",
            "MANAGE_THREADS")
 
 ROLES = [  # ключ, название, цвет, отдельно в списке, можно упоминать всем, права. Названия на английском: роли видят все.
     ("dev", "👑 Developer", 0xFFB43C, True, False, 0),
+    ("admin", "🔱 Administrator", 0xFF5C5C, True, False, ADMIN),
     ("headmod", "⚔️ Head Moderator", 0x2FA36B, True, False, HEADMOD),
     ("mod", "🛡️ Moderator", 0x4CC38A, True, False, MOD),
     ("helper", "🤝 Helper", 0x5BC8FF, True, False, 0),
     ("crew-ru", "Team RU", 0, False, False, 0),   # пускают в закрытую папку своей команды, власти не дают
     ("crew-en", "Team EN", 0, False, False, 0),
-    ("vip", "💎 VIP", 0x7DE3FF, True, False, BIT["STREAM"]),
+    ("vip", "💎 VIP", 0x7DE3FF, True, False, 0),
     ("clip", "🎬 Clip of the Week", 0xFF7A3C, True, False, 0),
     ("winner", "🥇 Winner", 0xF1C40F, True, False, 0),
-    ("creator", "🎥 Creator", 0xE05CB0, True, False, BIT["STREAM"]),
+    ("youtuber", "▶️ YouTuber", 0xFF4040, True, False, 0),
+    ("streamer", "🔴 Streamer", 0x9B6BFF, True, False, 0),
+    ("creator", "🎥 Creator", 0xE05CB0, True, False, 0),
+    *[(f"color-{k}", f"🎨 {n}", c, False, False, 0) for k, n, c in (   # цвет ника, выбирают бустеры
+        ("red", "Red", 0xFF5252), ("orange", "Orange", 0xFF9A3D), ("yellow", "Yellow", 0xFFD93D), ("green", "Green", 0x4BE38A),
+        ("blue", "Blue", 0x4DA6FF), ("violet", "Violet", 0xB57BFF))],
     ("tester", "🧪 Tester", 0x5BC8FF, False, False, 0),
     ("lvl3", "🌟 Legend", 0xFFD84D, True, False, 0),
     ("lvl2", "🔥 Ace", 0xFF5A5A, False, False, 0),
@@ -94,6 +101,7 @@ CHANNELS = [
     ("cat-info", "🎯 SNIPE RUSH", CATEGORY, None, "open", 0),
     ("start", "👋・start", TEXT, "cat-info", "read", 0),
     ("nick", "🏷️・roblox-nick", TEXT, "cat-info", "open", 30),
+    ("booster", "💜・booster-lounge", TEXT, "cat-info", "booster", 0),   # появится у людей с первым бустом
 ]
 for _n, _lang, _title in ((2, "en", "ENGLISH"), (1, "ru", "РУССКИЙ")):   # английский основной
     CHANNELS.append((f"cat.{_lang}", _title, CATEGORY, None, "open", 0))
@@ -111,7 +119,7 @@ CHANNELS += [
 for _lang, _folder, _chat, _voice in (("ru", "🤝 КОМАНДА", "🤝・чат-команды", "🎙️ Голосовая команды"), ("en", "🤝 TEAM", "🤝・team-chat", "🎙️ Team voice")):
     CHANNELS += [(f"cat-crew.{_lang}", _folder, CATEGORY, None, f"crew.{_lang}", 0), (f"crew.{_lang}", _chat, TEXT, f"cat-crew.{_lang}", f"crew.{_lang}", 0),
                  (f"crewvoice.{_lang}", _voice, VOICE, f"cat-crew.{_lang}", f"crew.{_lang}", 0)]
-CLOSED = ("staff", "log", "bot", "crew.ru", "crew.en")   # обычные участники этого не видят
+CLOSED = ("staff", "log", "bot", "crew.ru", "crew.en", "booster")   # обычные участники этого не видят
 _TAGS = {  # по-русски, по-английски, эмодзи, ставит только команда
     "entries": [("Клип", "Clip", "🎬", False), ("Арт", "Art", "🎨", False), ("Карта", "Map", "🗺️", False),
                 ("Победитель", "Winner", "🥇", True)],
@@ -252,15 +260,33 @@ class Builder:
     def crew(self, *keys) -> list:
         return [i for i in (self.state["roles"].get(k) for k in keys) if i in self.live_roles]
 
+    def under(self, top: str, key: str) -> bool:
+        """Роль встаёт сразу под другой, а те, что были между ними, сдвигаются на место ниже."""
+        a, b = self.crew(top), self.crew(key)
+        if not a or not b:
+            return False
+        at, now = self.live_roles[a[0]]["position"], self.live_roles[b[0]]["position"]
+        between = [r for r in self.live_roles.values() if now < r["position"] < at]
+        if now >= at or not between:
+            return False
+        rows = self.api.patch(f"/guilds/{self.gid}/roles", [{"id": r["id"], "position": max(1, r["position"] - 1)} for r in between]
+                              + [{"id": b[0], "position": at - 1}], REASON)
+        self.live_roles = {r["id"]: r for r in rows}
+        return True
+
     def team(self):
         """Права и порядок ролей команды и доступ к закрытым каналам. Роль 👑 Developer не трогает."""
         base = f"/guilds/{self.gid}/roles"
         self.live_roles = {r["id"]: r for r in self.api.get(base)}   # новые роли сдвинули остальные
         ev = int(self.live_roles[self.gid]["permissions"])
-        if ev & EVERYONE_OFF:
-            self.live_roles[self.gid] = self.api.patch(f"{base}/{self.gid}", {"permissions": str(ev & ~EVERYONE_OFF)}, REASON)
+        # Показ экрана открыт всем: так решил владелец. Включаем один раз, дальше его можно выключить руками.
+        want = ev & ~EVERYONE_OFF | (0 if self.state["once"].get("stream") else BIT["STREAM"])
+        if ev != want:
+            self.live_roles[self.gid] = self.api.patch(f"{base}/{self.gid}", {"permissions": str(want)}, REASON)
             self.say("  ~ права всех участников")
-        for key, want in (("headmod", HEADMOD), ("mod", MOD), ("helper", 0), ("creator", BIT["STREAM"]), ("vip", BIT["STREAM"])):
+        self.state["once"]["stream"] = True
+        self.save()
+        for key, want in (("admin", ADMIN), ("headmod", HEADMOD), ("mod", MOD), ("helper", 0), ("creator", 0), ("vip", 0)):
             for rid in self.crew(key):
                 if int(self.live_roles[rid]["permissions"]) != want:
                     r = self.live_roles[rid] = self.api.patch(f"{base}/{rid}", {"permissions": str(want)}, REASON)
@@ -268,14 +294,11 @@ class Builder:
         if not self.guild.get("premium_progress_bar_enabled"):
             self.guild = self.api.patch(f"/guilds/{self.gid}", {"premium_progress_bar_enabled": True}, REASON)
             self.say("  + полоска бустов в списке каналов")
-        mod, helper = self.crew("mod"), self.crew("helper")
-        if mod and helper:
-            at, now = self.live_roles[mod[0]]["position"], self.live_roles[helper[0]]["position"]
-            between = [r for r in self.live_roles.values() if now < r["position"] < at]
-            if now < at and between:   # хелпер встаёт сразу под модератором, остальные сдвигаются на место ниже
-                self.api.patch(base, [{"id": r["id"], "position": max(1, r["position"] - 1)} for r in between]
-                               + [{"id": helper[0], "position": at - 1}], REASON)
-                self.say("  ~ порядок ролей")
+        # Кто под кем: цвет ника берётся от верхней роли, поэтому цвета бустеров стоят выше остальных ярких ролей.
+        line = ["mod", "helper", *(k for k, *_ in ROLES if k.startswith("color-")), "youtuber", "streamer", "creator", "vip"]
+        moved = [self.under(a, b) for a, b in [("dev", "admin")] + list(zip(line, line[1:]))]
+        if any(moved):
+            self.say("  ~ порядок ролей")
         for key, _, _, _, access, _ in CHANNELS:
             c = self.live.get(self.state["channels"].get(key))
             if c and access in CLOSED[:2] + CLOSED[3:] + ("forms", "secret"):
@@ -302,14 +325,15 @@ class Builder:
             ev["deny"] = bits("SEND_MESSAGES", "CREATE_PUBLIC_THREADS", "CREATE_PRIVATE_THREADS")
             ev["allow"] = bits("SEND_MESSAGES_IN_THREADS")
             if access == "secret":   # заявки и жалобы на команду видит только владелец
-                out += [{"id": r, "type": 0, "allow": 0, "deny": bits("MANAGE_THREADS")} for r in self.crew("headmod", "mod")]
+                out += [{"id": r, "type": 0, "allow": 0, "deny": bits("MANAGE_THREADS")} for r in self.crew("admin", "headmod", "mod")]
         elif access == "bot":   # видят только владелец и администраторы
             ev["deny"] = bits("VIEW_CHANNEL")
         elif access in CLOSED:
             ev["deny"] = bits("VIEW_CHANNEL")
             out += [{"id": r, "type": 0, "deny": 0, "allow": bits(
                 "VIEW_CHANNEL", "SEND_MESSAGES", "READ_MESSAGE_HISTORY", "EMBED_LINKS", "ATTACH_FILES")}
-                for r in self.crew("dev", "headmod", *({"staff": [], "log": ["mod"]}.get(access) or [access.replace(".", "-")]))]
+                for r in self.crew("dev", "admin", "headmod", *({"staff": [], "log": ["mod"], "booster": ["mod"]}[access] if "." not in access else [access.replace(".", "-")]))
+                + [r["id"] for r in self.live_roles.values() if access == "booster" and "premium_subscriber" in (r.get("tags") or {})]]
         return [dict(o, allow=str(o["allow"]), deny=str(o["deny"])) for o in out]
 
     def channel(self, key):
@@ -565,7 +589,7 @@ class Builder:
         def block(text):
             return {"type": 1, "metadata": {"custom_message": text}}
 
-        exempt = self.crew("dev", "headmod", "mod")
+        exempt = self.crew("dev", "admin", "headmod", "mod")
         exempt += [r for r in self.bot_roles if self.live_roles[r].get("managed")]
         presets = [2, 3] + ([1] if self.st.block_swearing else [])
         specs = [

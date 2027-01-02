@@ -2,12 +2,12 @@ image: boost.jpg
 === RU: 💜 Сервер можно забустить
 Первый уровень открывают **2 буста**. Тогда у всех будет плавный показ экрана и звук лучше.
 
-Кто забустит, получит роль **Booster**, розовое имя наверху списка и показ экрана в голосовых. Подробности в {#boosts}.
+Кто забустит, получит роль **Booster**, цвет ника на выбор, закрытый чат и комнату до 50 человек. Подробности в {#boosts}.
 
 Играть и общаться можно и без буста. А что бы ты добавил на сервер в первую очередь?
 === EN: 💜 You can boost the server
 The first level takes **2 boosts**. Then everyone gets smoother screen share and better sound.
 
-Boosters get the **Booster** role, a pink name at the top of the list and screen share in voice. Details are in {#boosts}.
+Boosters get the **Booster** role, their choice of name color, a private chat and a room for up to 50 people. Details are in {#boosts}.
 
 You can play and chat without boosting, of course. What would you add to the server first?

@@ -1,0 +1,18 @@
+color: F47FFF
+forms: colors
+=== RU: 💜 Чат бустеров
+Спасибо, что помогаешь серверу! Этот чат видят только бустеры и команда.
+
+🎨 **Цвет ника:** выбери ниже, поменять можно когда угодно
+🚪 **Большая комната:** до 50 человек, и ждёт тебя 30 минут вместо 10
+👀 **Закулисье:** здесь можно первыми увидеть, что готовится в игре
+
+Всё это действует, пока действует буст.
+=== EN: 💜 Booster lounge
+Thank you for helping the server! Only boosters and the team can see this chat.
+
+🎨 **Name color:** pick one below and change it any time
+🚪 **Big room:** up to 50 people, and it waits for you for 30 minutes instead of 10
+👀 **Backstage:** see first what's coming to the game
+
+All of this works while your boost is active.

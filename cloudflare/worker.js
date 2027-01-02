@@ -1,6 +1,6 @@
 // Сервер пульта в Cloudflare: вход по коду, дорога к Discord с токеном бота и посты по расписанию минута в минуту.
 import { interact, raid, signed } from "./forms.js";
-import { room, roomForm, sweep } from "./rooms.js";
+import { room, sweep } from "./rooms.js";
 const API = "https://discord.com/api/v10";
 const UA = "DiscordBot (https://discord.com/developers/docs, 1.0) snipe-rush-panel";
 const DAY = 86400, WEEK = 7 * DAY;
@@ -34,6 +34,7 @@ async function place(env) {
     const data = find("bot-data");
     if (!data) throw new Error("no bot-data");
     home = { at: Date.now(), me, gid, data, owner: g.owner_id, joins: g.system_channel_id, log: find("automod-log"), crew: { ru: find("чат-команды"), en: find("team-chat") }, boosts: { ru: find("бусты"), en: find("boosts") },
+      booster: g.roles.find(r => r.tags && "premium_subscriber" in r.tags)?.id, colors: g.roles.filter(r => r.name.startsWith("🎨 ")).map(r => r.id), lounge: find("booster-lounge"),
       power: g.roles.filter(r => !r.managed && r.id !== gid && BigInt(r.permissions) >> 13n & 1n).map(r => r.id) };
   }
   return home;
@@ -208,6 +209,7 @@ function hands(env, site) {
       for (const [i, x] of files.entries()) f.append(`files[${i}]`, await (await fetch(x.url)).blob(), names[i]);
       return (await discord(env, "POST", path, f)).ok;
     },
+    painted: (id, color) => paint(env, { [id]: color }),
     tell: async ({ name, word, lang, thread, secret }) => {
       const h = await place(env), text = `**${name}**\nhttps://discord.com/channels/${h.gid}/${thread}`;
       await alarm(env, `📬 Новое обращение: ${text}\nОтветить можно на сайте: ${site}`);
@@ -224,7 +226,6 @@ async function pressed(req, env, ctx, site) {
   const body = await req.text();
   if (body.length > 2e5 || !await signed(req, body, env.PUBLIC_KEY || PUBLIC_KEY).catch(() => false)) return new Response("bad signature", { status: 401 });
   const it = JSON.parse(body), api = hands(env, site), later = p => ctx.waitUntil(Promise.resolve(p).catch(e => console.error(String(e.message))));
-  if (it.data?.custom_id?.startsWith("room:new:")) return json(roomForm(it.data.custom_id.endsWith("ru") ? "ru" : "en")); // анкету открываем сразу: Discord ждёт три секунды
   if (it.type !== 1 && String(it.data?.custom_id).startsWith("room:") && it.member) {
     const h = await place(env);
     if (it.guild_id === h.gid) return json(await room(it, api, later, h, it.member.user.id));
@@ -238,10 +239,31 @@ async function dress(env, h, guild) { // роль бустеров появля�
   const r = guild.roles.find(r => r.tags && "premium_subscriber" in r.tags);
   if (!r || r.name === "💜 Booster") return;
   const send = (path, body) => discord(env, "PATCH", path, JSON.stringify(body), { "Content-Type": "application/json", "X-Audit-Log-Reason": "Booster role" });
-  const helper = guild.roles.find(x => x.name.endsWith("Helper"));
+  // Под цветами ника: иначе розовый цвет самой роли перекроет выбранный.
+  const helper = guild.roles.filter(x => x.name.startsWith("🎨 ")).sort((a, b) => a.position - b.position)[0] || guild.roles.find(x => x.name.endsWith("Helper"));
+  if (h.lounge) await discord(env, "PUT", `/channels/${h.lounge}/permissions/${r.id}`, JSON.stringify({ type: 0, allow: 117760, deny: 0 }), { "Content-Type": "application/json" });
   if (helper && r.position < helper.position) await send(`/guilds/${h.gid}/roles`, [...guild.roles.filter(x => x.position > r.position && x.position < helper.position)
     .map(x => ({ id: x.id, position: Math.max(1, x.position - 1) })), { id: r.id, position: helper.position - 1 }]);
-  await send(`/guilds/${h.gid}/roles/${r.id}`, { name: "💜 Booster", color: 0xf47fff, hoist: true, permissions: String(BigInt(r.permissions) | 512n) });
+  await send(`/guilds/${h.gid}/roles/${r.id}`, { name: "💜 Booster", color: 0xf47fff, hoist: true });
+  home = null; // теперь знаем роль бустеров
+}
+// Кто какой цвет выбрал: когда буст закончится, цвет снимаем. Записка лежит в bot-data.
+async function paint(env, changes) {
+  const h = await place(env), m = (await own(env, h)).find(m => m.content.startsWith("COLORS ")), list = { ...JSON.parse(m?.content.slice(7) || "{}"), ...changes };
+  for (const k of Object.keys(list)) if (!list[k]) delete list[k];
+  const content = "COLORS " + JSON.stringify(Object.fromEntries(Object.entries(list).slice(-45)));
+  if (m) await discord(env, "PATCH", `/channels/${h.data}/messages/${m.id}`, JSON.stringify({ content }), { "Content-Type": "application/json" });
+  else await post(env, `/channels/${h.data}/messages`, { content, allowed_mentions: { parse: [] } });
+}
+async function fade(env) {
+  const h = await place(env), m = (await own(env, h)).find(m => m.content.startsWith("COLORS ")), gone = {};
+  for (const [id, color] of Object.entries(JSON.parse(m?.content.slice(7) || "{}")).slice(0, 30)) {
+    const r = await discord(env, "GET", `/guilds/${h.gid}/members/${id}`);
+    if (r.status === 404) gone[id] = null;
+    else if (r.ok && !(await r.json()).roles.includes(h.booster) && (await discord(env, "DELETE", `/guilds/${h.gid}/members/${id}/roles/${color}`)).ok) gone[id] = null;
+  }
+  if (Object.keys(gone).length) await paint(env, gone);
+  return Object.keys(gone).length;
 }
 async function thanks(env, h, messages, now = Date.now()) {
   let n = 0;
@@ -307,8 +329,8 @@ export default {
     }
   },
   async scheduled(event, env, ctx) {
-    for (const job of [publishDue(env), guard(env), place(env).then(h => sweep(hands(env, ""), h))])
+    for (const job of [publishDue(env), guard(env), place(env).then(h => sweep(hands(env, ""), h)), ...(new Date().getUTCMinutes() === 7 ? [fade(env)] : [])])
       ctx.waitUntil(job.catch(e => { home = null; console.error(String(e.message)); }));
   },
 };
-export { publishDue, guard, hands };
+export { publishDue, guard, hands, fade };

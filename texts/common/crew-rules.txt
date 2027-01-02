@@ -11,6 +11,9 @@ color: 4CC38A
 **⚔️ Старший модератор**
 Банит, снимает чужие наказания, разбирает споры.
 
+**🔱 Администратор**
+Ведёт сервер каждый день: события, объявления для всех, вся команда. Настройки и роли остаются у владельца.
+
 **🚫 Нельзя никому**
 Наказывать без причины или из-за личной ссоры. Раздавать роли друзьям. Обещать призы, VIP и монеты: это решает только владелец. Уводить игроков в личку. Просить у игроков фото, возраст, пароль.
 
@@ -27,6 +30,9 @@ Removes violations, gives timeouts, kicks spammers, answers in {#help}. Asks a h
 
 **⚔️ Head moderator**
 Bans, lifts other people's punishments, settles disputes.
+
+**🔱 Administrator**
+Runs the server day to day: events, announcements, the whole team. Settings and roles stay with the owner.
 
 **🚫 Nobody may**
 Punish without a reason or over a personal argument. Give roles to friends. Promise prizes, VIP or coins: only the owner decides. Move players to DMs. Ask players for photos, age or passwords.

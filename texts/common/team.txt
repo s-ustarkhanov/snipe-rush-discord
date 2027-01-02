@@ -13,7 +13,7 @@ forms: mod helper creator
 Нужно: от 16 лет, спокойный характер, бывать здесь почти каждый день. Чаще всего берём из хелперов.
 
 **🎥 Контент-мейкер или стример**
-Снимает или стримит {game}. Получает роль 🎥 Creator, показ экрана в голосовых и прямую связь с командой. Лучшие видео можем показать в новостях.
+Снимает или стримит {game}. Получает роль ▶️ YouTuber, 🔴 Streamer или 🎥 Creator и прямую связь с командой. Лучшие видео можем показать в новостях.
 Нужно: свой канал и хотя бы одно видео или стрим. Маленьким каналам тоже рады.
 
 **Важно**
@@ -30,7 +30,7 @@ Keeps order: removes bad messages, gives timeouts, works through reports. Only a
 You need: to be 16 or older, stay calm, and be around almost every day. We mostly pick from helpers.
 
 **🎥 Creator or streamer**
-Makes videos or streams {game}. Gets the 🎥 Creator role, screen share in voice and a direct line to the team. We may show the best videos in the news.
+Makes videos or streams {game}. Gets the ▶️ YouTuber, 🔴 Streamer or 🎥 Creator role and a direct line to the team. We may show the best videos in the news.
 You need: your own channel and at least one video or stream. Small channels are welcome.
 
 **Good to know**

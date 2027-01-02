@@ -18,7 +18,7 @@ jump: help
 **8. Выдавать себя за команду** или обходить наказание с другого аккаунта.
 
 **🎙️ В голосовых**
-Те же правила. Не кричи в микрофон, не включай громкие звуки и не записывай людей без их согласия.
+Те же правила. Не кричи в микрофон, не включай громкие звуки и не записывай людей без их согласия. На экране и камере ничего взрослого и личного.
 
 **⚖️ Что бывает**
 Предупреждение, тайм-аут на час, на день, на неделю, потом бан. За угрозы, мошенничество, взрослый контент и набег бан сразу. Не согласен? Напиши в {#help}.
@@ -42,7 +42,7 @@ Joke, argue about the game and criticise it honestly. Look for a team, invite pe
 **8. Pretend to be staff** or dodge a punishment with another account.
 
 **🎙️ In voice**
-Same rules. Don't scream into the mic, play loud sounds or record people without asking.
+Same rules. Don't scream into the mic, play loud sounds or record people without asking. Nothing adult or private on screen or camera.
 
 **⚖️ What happens**
 A warning, then a timeout for an hour, a day, a week, then a ban. Threats, scams, adult content and raids mean an instant ban. Disagree? Write in {#help}.

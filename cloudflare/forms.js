@@ -14,6 +14,7 @@ export const FORMS = {
     field("know", "What do you know best in the game?", "Что ты лучше всего знаешь в игре?", { long: 1, min: 10, max: 500 }),
     field("case", "A newbie asks how to play. Your answer?", "Новичок спросил, как играть. Твой ответ?", { long: 1, min: 20, max: 700 })] },
   creator: { title: { en: "Creators and streamers", ru: "Контент-мейкеры и стримеры" }, name: { en: "creator", ru: "контент-мейкер" }, fields: [
+    field("kind", "What do you make?", "Что ты делаешь?", { menu: [["youtuber", "▶️", "YouTube videos", "Видео на YouTube", "YouTuber", "ютубер"], ["streamer", "🔴", "Streams", "Стримы", "streamer", "стример"], ["creator", "🎥", "TikTok, shorts and other", "TikTok, шортсы и другое", "creator", "контент-мейкер"]] }),
     field("link", "Link to your channel", "Ссылка на твой канал", { max: 200, ph: { en: "https://youtube.com/@name", ru: "https://youtube.com/@name" } }),
     field("size", "Followers and average views", "Подписчики и средние просмотры", { max: 200, hint: { en: "Small channels are welcome too.", ru: "Маленьким каналам тоже рады." } }),
     field("plan", "What do you want to make about the game?", "Что хочешь снять про игру?", { long: 1, min: 10, max: 700 }),
@@ -78,6 +79,17 @@ export async function interact(it, api, later) {
     later(api.call("PATCH", `/channels/${it.channel_id}`, { archived: true }));
     return { type: 4, data: { content: SAY.closed[kind === "ru" ? "ru" : "en"](user.id), allowed_mentions: only } };
   }
+  if (it.type === 3 && act === "color") {
+    const ru = kind === "ru", t = (en, r) => ru ? r : en, want = it.data.values?.[0];
+    if (!h.booster || !it.member.roles.includes(h.booster)) return quiet(t("Name colors are for server boosters.", "Цвет ника выбирают те, кто забустил сервер."));
+    later((async () => {
+      for (const id of h.colors) if (id !== want && it.member.roles.includes(id)) await api.call("DELETE", `/guilds/${h.gid}/members/${user.id}/roles/${id}`);
+      if (h.colors.includes(want)) await api.call("PUT", `/guilds/${h.gid}/members/${user.id}/roles/${want}`);
+      await api.painted(user.id, h.colors.includes(want) ? want : null);
+      return t("🎨 Done, take a look at your name.", "🎨 Готово, посмотри на свой ник.");
+    })().catch(() => SAY.fail[ru ? "ru" : "en"]()).then(content => api.call("PATCH", `/webhooks/${it.application_id}/${it.token}/messages/@original`, { content })));
+    return { type: 5, data: { flags: 64 } };
+  }
   if (it.type === 5 && act === "form" && FORMS[kind]) {
     const a = answers(it.data);
     if (kind === "mod" && a.age !== "yes") return quiet(SAY.young[lang]());   // ответ никуда не записывается
@@ -92,8 +104,9 @@ export async function interact(it, api, later) {
 async function accept(it, api, h, user, kind, lang, a, rest) {
   const f = FORMS[kind], report = kind === "report", what = report && [].concat(a.kind)[0], staff = what === "staff";
   const parent = staff && /^\d{15,21}$/.test(rest[0] || "") ? rest[0] : it.channel_id;   // жалобу на команду видит только владелец
-  const icon = report ? f.fields[0].menu.find(m => m[0] === what)?.[1] || ICON.report : ICON[kind];
-  const word = report ? f.fields[0].menu.find(m => m[0] === what)?.[lang === "ru" ? 3 : 2] || f.title[lang] : f.name[lang];
+  const made = kind === "creator" && f.fields[0].menu.find(m => m[0] === [].concat(a.kind)[0]);
+  const icon = made ? made[1] : report ? f.fields[0].menu.find(m => m[0] === what)?.[1] || ICON.report : ICON[kind];
+  const word = made ? made[lang === "ru" ? 5 : 4] : report ? f.fields[0].menu.find(m => m[0] === what)?.[lang === "ru" ? 3 : 2] || f.title[lang] : f.name[lang];
   const tail = ` · ${user.username}`, name = `${icon} ${word}`.slice(0, 99 - tail.length) + tail;
   const mine = (await api.ask(`/guilds/${h.gid}/threads/active`)).threads.filter(t => t.owner_id === h.me && t.name.endsWith(tail) && [it.channel_id, parent].includes(t.parent_id));
   if (report ? mine.length >= 3 : mine.some(t => t.name === name)) return SAY.one[lang](mine[0].id);

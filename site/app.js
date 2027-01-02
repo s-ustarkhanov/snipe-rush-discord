@@ -321,10 +321,10 @@ async function threads(kind, open, sub) {
   const t = setInterval(() => document.hidden || closed || load().catch(() => {}), 20000);
   await load(); const first = rows.find(r => r.id === open) || rows.find(r => r.waiting); if (first && innerWidth > 860 || open && first) pick(first);
 }
-const JOBS = { helper: ["🤝 Хелпер", "Помогает новичкам, наказывать не может."], mod: ["🛡️ Модератор", "Сможет удалять чужие сообщения, давать тайм-аут и выгонять. Банить не сможет."], creator: ["🎥 Контент-мейкер", "Получит роль и показ экрана в голосовых."] };
+const JOBS = { helper: ["🤝 Хелпер", "Помогает новичкам, наказывать не может."], mod: ["🛡️ Модератор", "Сможет удалять чужие сообщения, давать тайм-аут и выгонять. Банить не сможет."], youtuber: ["▶️ Ютубер", "Получит роль YouTuber и место отдельно в списке."], streamer: ["🔴 Стример", "Получит роль Streamer и место отдельно в списке."], creator: ["🎥 Контент-мейкер", "Общая роль для всех, кто снимает про игру."] };
 function decide(x, done) {
   let role = x.want === "mod" ? "helper" : x.want; const own = h("textarea", { placeholder: "Можно оставить пустым: бот напишет готовый вежливый ответ на языке игрока.", style: "min-height:80px" }), note = h("p.sub", {}), pick = h("div.row", {});
-  const paint = () => { pick.replaceChildren(...[...(x.want === "creator" ? ["creator"] : ["helper", "mod"]), ""].map(k => h("button.btn", { type: "button", class: role === k ? "main" : "", "aria-pressed": String(role === k), onclick: () => { role = k; paint(); } }, k ? JOBS[k][0] : "Отказать"))); note.textContent = role ? JOBS[role][1] : "Бот вежливо откажет и предложит попробовать через месяц."; };
+  const paint = () => { pick.replaceChildren(...[...(["youtuber", "streamer", "creator"].includes(x.want) ? ["youtuber", "streamer", "creator"] : ["helper", "mod"]), ""].map(k => h("button.btn", { type: "button", class: role === k ? "main" : "", "aria-pressed": String(role === k), onclick: () => { role = k; paint(); } }, k ? JOBS[k][0] : "Отказать"))); note.textContent = role ? JOBS[role][1] : "Бот вежливо откажет и предложит попробовать через месяц."; };
   paint(); modal(x.name, h("div", {}, x.want === "mod" && h("p.sub", {}, "Новичка лучше сначала взять хелпером на пару недель, а потом поднять."), pick, note, h("label.f", {}, "Свой ответ"), own),
     [["Отправить ответ", async () => { await api("decide", { id: x.id, role: role || null, text: own.value }); toast(role ? "Принят, роль выдана" : "Отказ отправлен"); await done(); }, "main"]]);
 }
@@ -448,7 +448,7 @@ async function person(id) {
     if (p.gone) return body.replaceChildren(h("p", {}, "Этого человека уже нет на сервере."), btn("Заблокировать, чтобы не вернулся", () => ask("Заблокировать?", p.name + " не сможет вернуться.", "Заблокировать", { do: "ban" }, "Заблокирован"), "red"));
     const has = r => p.roles.includes(r.id), top = Math.max(...S.names.roles.filter(r => r.managed).map(r => r.position), 0);
     const flip = r => async () => { const on = !has(r), set = async () => { p = (await api("role", { id, role: r.id, on })).person; toast(on ? "Роль выдана: " + r.name : "Роль снята: " + r.name); if (on && /Helper|Moderator/.test(r.name) && !S.names.roles.some(x => /^Team (RU|EN)$/.test(x.name) && p.roles.includes(x.id))) toast("Добавь ещё Team RU или Team EN: так человек увидит чат своей команды."); draw(); }; if (on && /develop|админ|admin|moder|head/i.test(r.name)) return sure("Выдать " + r.name + "?", `${p.name} получит власть на сервере: сможет удалять чужое и наказывать людей. Выдавай только тем, кому доверяешь.`, "Выдать", set, "main"); await set(); };
-    const quick = S.names.roles.filter(r => /VIP|Helper|Moderator|Developer|Tester|Creator|^Team (RU|EN)$/i.test(r.name) && !/Head/i.test(r.name)).sort((a, b) => a.position - b.position);
+    const quick = S.names.roles.filter(r => /VIP|Helper|Moderator|Administrator|Developer|Tester|Creator|YouTuber|Streamer|^Team (RU|EN)$/i.test(r.name) && !/Head/i.test(r.name)).sort((a, b) => a.position - b.position);
     const said = h("div", {}, btn("Показать, что писал", async () => { const r = await api("said", { id }); said.replaceChildren(h("h3", { style: "margin:0 0 8px" }, `Последнее, всего сообщений: ${r.total}`), ...(r.rows.length ? r.rows.map(m => h("div.line", {}, h("div.grow", {}, h("div.text", {}, m.text || (m.files ? "📎 вложение" : "пост")), h("div.sub", {}, `${m.channel}, ${when(m.at)}`)))) : [h("p.sub", {}, "Сообщений нет или их удалили.")])); }, "sm"));
     const prize = h("input", { type: "text", placeholder: "VIP и 5000 монет", value: "VIP" }), nick = h("input", { type: "text", placeholder: "ник в Roblox", value: p.nick || "" });
     body.replaceChildren(h("div.row", {}, ava(p), h("div.grow", {}, h("b", {}, p.login), h("div.sub", {}, `На сервере с ${p.joined ? date(p.joined) : "?"}, аккаунт создан ${date(p.created)}`)), p.owner && h("span.pill.wait", {}, "владелец"), p.muted && h("span.pill.bad", {}, "тайм-аут до " + when(p.muted))),
@@ -462,7 +462,7 @@ async function person(id) {
 
 // ---------------------------------------------------------------- команда: кто что делал
 
-const RANK = { dev: "👑 Developer", headmod: "⚔️ Старший модератор", mod: "🛡️ Модератор", helper: "🤝 Хелпер" };
+const RANK = { dev: "👑 Developer", admin: "🔱 Администратор", headmod: "⚔️ Старший модератор", mod: "🛡️ Модератор", helper: "🤝 Хелпер" };
 const DID = { ban: ["🔨", "Бан"], kick: ["👢", "Выгнал"], mute: ["⏳", "Тайм-аут"], delete: ["🗑", "Удалил сообщения"], unban: ["🕊", "Снял бан"], unmute: ["🕊", "Снял тайм-аут"], role: ["🎖", "Роли"], nick: ["🏷", "Сменил ник"], voice: ["🎙", "Звук в голосовом"], out: ["🎙", "Отключил от голосового"], move: ["🎙", "Перенёс в голосовом"], pin: ["📌", "Закрепил"], server: ["⚙️", "Сервер"] };
 async function crew(days = "7", who = "", what = "", side = "") {
   const bar = [tabs([["", "Все"], ["ru", "Русская"], ["en", "Английская"]], side, s => go("crew", days, "", what, s)), tabs([["7", "За неделю"], ["30", "За месяц"]], String(days), d => go("crew", d, who, what, side)), btn("Написать команде", crewSay, "main")];

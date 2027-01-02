@@ -14,6 +14,7 @@ help: Жалобы, баны, покупки: нажми кнопку ниже �
 team: Модераторы, хелперы, контент-мейкеры и стримеры · Moderators, helpers, creators and streamers
 rooms: Создай голосовую комнату и собери своих · Make a voice room and gather your people
 crew: Чат команды: хелперы и модераторы · Team chat: helpers and moderators
+booster: Только для тех, кто забустил сервер · Only for people who boosted the server
 boosts: Что даёт буст и кто помог серверу · What boosts give and who helped the server
 staff: Только для команды. Сюда приходят сводки бота и сообщения Discord
 modlog: Что заблокировал AutoMod

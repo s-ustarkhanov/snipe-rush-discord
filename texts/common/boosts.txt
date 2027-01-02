@@ -5,7 +5,9 @@ image: boost.jpg
 
 **💜 Что получаешь ты**
 • Роль **Booster** и розовое имя отдельно в списке
-• Показ экрана в голосовых
+• Цвет ника на выбор, шесть цветов
+• Закрытый чат бустеров, где первыми видно, что готовится
+• Своя комната до 50 человек
 • Личное спасибо в этом канале
 • Значок в профиле Discord
 
@@ -23,7 +25,9 @@ A boost makes the server better for everyone. It's optional: you can play and ch
 
 **💜 What you get**
 • The **Booster** role and a pink name at the top of the list
-• Screen share in voice
+• Your choice of six name colors
+• A private booster chat where you see first what's coming
+• Your own room for up to 50 people
 • A personal thank-you in this channel
 • A badge on your Discord profile
 
