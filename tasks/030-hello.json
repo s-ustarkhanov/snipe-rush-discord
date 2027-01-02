@@ -1,0 +1,1 @@
+{"steps":[{"do":"api","method":"GET","path":"/channels/{#chat.en}/messages?limit=5"},{"do":"api","method":"POST","path":"/channels/{#chat.en}/messages","body":{"content":"Hello"}}]}
