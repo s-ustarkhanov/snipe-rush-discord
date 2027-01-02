@@ -1,0 +1,1 @@
+{"steps":[{"do":"api","calls":[{"method":"GET","path":"/guilds/{guild}/roles"}]}]}
