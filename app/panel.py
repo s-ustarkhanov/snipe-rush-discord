@@ -730,9 +730,9 @@ class Panel:
         with self.shared():
             p = self.posts()
             k = levels.key(p, uid)
-            p.state.setdefault("nicks", {})[k] = found
-            for row in p.state.get("owed", {}).pop(k, []):
-                nicks._say(p, row, found)
+            if nicks.holder(p, found) not in (None, k):
+                raise Problem("Этот ник уже записан за другим игроком. Пусть хозяин аккаунта нажмёт «Указать ник» в Discord: бот проверит, чей он.")
+            nicks.take(p, k, found)
             p.b.save()
         return self.do_person(a)
 
@@ -780,7 +780,9 @@ class Panel:
                 found = nicks.roblox_user(nick) if re.fullmatch(r"\w{3,20}", nick, re.A) else None
                 if not found:
                     raise Problem("В Roblox нет такого ника, проверь буквы.")
-                p.state.setdefault("nicks", {})[levels.key(p, uid)] = found
+                if nicks.holder(p, found) not in (None, levels.key(p, uid)):
+                    raise Problem("Этот ник уже записан за другим игроком. Пусть хозяин аккаунта нажмёт «Указать ник» в Discord: бот проверит, чей он.")
+                nicks.take(p, levels.key(p, uid), found)
             known = nicks.owe(p, uid, prize, str(a.get("why") or "подарок")[:80])
             n = p.state.get("nicks", {}).get(levels.key(p, uid))
             return {"known": known, "nick": n and n["name"],

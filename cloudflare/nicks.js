@@ -9,6 +9,10 @@ const T = {
   you: { en: "Is this you?", ru: "Это ты?" },
   yes: { en: "Yes, that's me", ru: "Да, это я" }, no: { en: "No, another one", ru: "Нет, другой" },
   saved: { en: n => `✅ Saved: **${n}**. Rewards will go to this account. New username? Just press the button again.`, ru: n => `✅ Запомнил: **${n}**. Награды придут на этот аккаунт. Сменишь ник, просто нажми кнопку ещё раз.` },
+  taken: { en: (n, p) => `**${n}** is already linked to another person here. If it's your account, prove it:\n\n1. Open your profile on Roblox and press Edit.\n2. Put this into About: \`${p}\`\n3. Come back and press **Check**.\n\nYou can remove the phrase afterwards. We never need your password.`,
+    ru: (n, p) => `Ник **${n}** уже записан за другим человеком. Если это твой аккаунт, докажи:\n\n1. Открой свой профиль в Roblox и нажми изменить.\n2. Вставь в описание: \`${p}\`\n3. Вернись и нажми **Проверить**.\n\nПотом фразу можно стереть. Пароль нам не нужен.` },
+  check: { en: "Check", ru: "Проверить" },
+  nope: { en: p => `I don't see the phrase in the profile yet. It should be exactly: \`${p}\`\nRoblox can take a minute to update.`, ru: p => `Пока не вижу фразу в описании профиля. Она должна быть точно такой: \`${p}\`\nRoblox может обновлять профиль около минуты.` },
   button: { en: "Add my Roblox username", ru: "Указать ник в Roblox" },
   clip: { en: "nice clip! If we pick it, the reward goes to your Roblox account. Which one is yours?", ru: "клип принят! Если выберем его, награда придёт в игру. Какой у тебя ник в Roblox?" },
   work: { en: "your entry is in! Add your Roblox username so the prize can reach you.", ru: "работа принята! Укажи ник в Roblox, чтобы приз дошёл." },
@@ -49,15 +53,20 @@ export async function book(api, h) {
     const g = /^(NICK|ASK) (\{.*\})$/.exec(m.content);
     if (!g) continue;
     const x = JSON.parse(g[2]);
-    if (g[1] === "NICK") names[x.k] = { id: x.id, name: x.name }; else for (const k of x.k) asked[k] = born(m.id);
+    if (g[1] === "NICK") { for (const k of Object.keys(names)) if (k !== x.k && names[k].id === x.id) delete names[k]; names[x.k] = { id: x.id, name: x.name }; } else for (const k of x.k) asked[k] = born(m.id);
   }
-  return { memory, name: k => names[k]?.name, asked: (k, now) => now - (asked[k] || 0) < DAY };
+  return { memory, name: k => names[k]?.name, holder: id => Object.keys(names).find(k => names[k].id === Number(id)), asked: (k, now) => now - (asked[k] || 0) < DAY };
 }
 const write = async (api, h, word, x) => api.call("POST", `/channels/${await note(api, h, true)}/messages`, { content: `${word} ${JSON.stringify(x)}`, allowed_mentions: { parse: [] } });
 export const keep = async (api, h, user, u) => write(api, h, "NICK", { k: await api.print(user), id: Number(u.id), name: u.name });
 
+/** Фраза для описания профиля: у каждого человека и аккаунта своя. Обычные слова, чтобы фильтр Roblox их не закрыл. */
+const WORDS = "apple river snow tiger cloud piano lemon garden rocket winter silver forest pencil orange island candle button planet rabbit window summer bridge cookie dragon ladder mirror pocket ribbon saddle tunnel valley wagon".split(" ");
+export const phrase = async (api, user, id) => { const p = await api.print(`${user}|${id}`); return [0, 2, 4, 6].map(i => WORDS[parseInt(p.slice(i, i + 2), 16) % 32]).join(" "); };
+
 // ---------------------------------------------------------------- кнопки
 
+const prove = (lang, id, name) => ({ type: 1, components: [{ type: 2, style: 3, label: T.check[lang], emoji: { name: "🔎" }, custom_id: `nick:own:${lang}:${id}:${name}` }, { type: 2, style: 2, label: T.no[lang], custom_id: "nick:open:" + lang }] });
 export function nick(it, api, later, h) {
   const [, act, lg, id, name] = it.data.custom_id.split(":"), lang = lg === "ru" ? "ru" : "en", user = it.member.user.id;
   const edit = body => api.call("PATCH", `/webhooks/${it.application_id}/${it.token}/messages/@original`, { content: "", embeds: [], components: [], allowed_mentions: { parse: [] }, ...body });
@@ -73,7 +82,21 @@ export function nick(it, api, later, h) {
     return { type: 5, data: { flags: 64 } };
   }
   if (act === "yes" && /^\d+$/.test(id)) {
-    later(keep(api, h, user, { id, name }).then(() => edit({ content: T.saved[lang](name) })).catch(fail));
+    later((async () => {
+      const mine = await api.print(user), who = (await book(api, h)).holder(id);
+      if (who && who !== mine) return edit({ content: T.taken[lang](name, await phrase(api, user, id)), components: [prove(lang, id, name)] });
+      await keep(api, h, user, { id, name });
+      return edit({ content: T.saved[lang](name) });
+    })().catch(fail));
+    return { type: 6 };
+  }
+  if (act === "own" && /^\d+$/.test(id)) {
+    later((async () => {
+      const p = await phrase(api, user, id), about = (await api.about(id)).toLowerCase().replace(/\s+/g, " ");
+      if (!about.includes(p)) return edit({ content: T.nope[lang](p), components: [prove(lang, id, name)] });
+      await keep(api, h, user, { id, name });
+      return edit({ content: T.saved[lang](name) });
+    })().catch(fail));
     return { type: 6 };
   }
   return { type: 4, data: { flags: 64, content: T.down[lang]() } };

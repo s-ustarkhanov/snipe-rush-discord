@@ -121,7 +121,8 @@ async function accept(it, api, h, user, kind, lang, a, rest) {
   let known = null;
   try {
     const u = a.nick && await api.roblox(clean(a.nick));
-    if (u) { await keep(api, h, user.id, u); known = u.name; } else known = (await book(api, h)).name(await api.print(user.id));
+    const b = await book(api, h), mine = await api.print(user.id), who = u && b.holder(u.id);
+    if (u && (!who || who === mine)) { await keep(api, h, user.id, u); known = u.name; } else known = b.name(mine); // чужой ник из анкеты не записываем: попросим доказать кнопкой
   } catch { /* Roblox или память не ответили: анкета важнее */ }
   if (known && !a.nick) show.push(`**${lang === "ru" ? "Ник в Roblox" : "Roblox username"}**\n${known}`);
   const body = { content: SAY[report ? "hiReport" : "hiApply"][lang](user.id), allowed_mentions: { users: [user.id] },

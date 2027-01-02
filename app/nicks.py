@@ -13,6 +13,8 @@ from posts import Posts, utcnow
 OK, NO = "%E2%9C%85", "%E2%9D%93"   # ✅ и ❓
 MISS = {"en": "I can't find that Roblox username. Send just the username, without @ or other words.",
         "ru": "Не нашёл такой ник в Roblox. Напиши только ник, без @ и других слов."}
+TAKEN = {"en": "That username is already linked to another person here. If it's your account, press the button and prove it in a minute.",
+         "ru": "Этот ник уже записан за другим человеком. Если аккаунт твой, нажми кнопку и докажи это за минуту."}
 ASK = {"en": "press the button and add your Roblox username: that's where rewards go.",
        "ru": "нажми кнопку и укажи свой ник в Roblox: на него приходят награды."}
 
@@ -37,6 +39,21 @@ def roblox_user(name: str) -> dict | None:
     return {"id": found[0]["id"], "name": found[0]["name"]} if found else None
 
 
+def holder(p: Posts, nick: dict) -> str | None:
+    """Чей это ник сейчас: один аккаунт Roblox записан только за одним человеком."""
+    return next((k for k, v in p.state.get("nicks", {}).items() if v["id"] == nick["id"]), None)
+
+
+def take(p: Posts, k: str, nick: dict):
+    """Записывает ник за человеком. У прежнего хозяина он пропадает, и ждущие призы уходят новому нику человека."""
+    nicks = p.state.setdefault("nicks", {})
+    for old in [x for x, v in nicks.items() if x != k and v["id"] == nick["id"]]:
+        del nicks[old]
+    nicks[k] = {"id": nick["id"], "name": nick["name"]}
+    for row in p.state.get("owed", {}).pop(k, []):
+        _say(p, row, nick)
+
+
 NICK = re.compile(r"(?<![а-яёa-z])(?:ник|nick(?:name)?|username)\W{1,20}?@?(\w{3,20})(?!\w)", re.A | re.I)
 
 
@@ -48,8 +65,8 @@ def find(p: Posts, uid: str, text: str = "") -> dict | None:
             nick = roblox_user(g[1])
         except (OSError, ValueError, KeyError):
             nick = None   # Roblox не ответил: останется прежний ник
-        if nick:
-            nicks[k] = nick
+        if nick and holder(p, nick) in (None, k):   # чужой ник из подписи не берём
+            take(p, k, nick)
             p.b.save()
     return nicks.get(k)
 
@@ -103,9 +120,8 @@ def collect(p: Posts) -> int:
             g = re.fullmatch(r"NICK (\{.*\})", m.get("content", "")) if m["author"].get("bot") else None
             if g:
                 x = json.loads(g[1])
-                p.state["nicks"][x["k"]], n = {"id": x["id"], "name": x["name"]}, n + 1
-                for row in p.state.get("owed", {}).pop(x["k"], []):
-                    _say(p, row, x)
+                take(p, x["k"], x)
+                n += 1
             p.state["nick_note"] = m["id"]
         if page:
             p.b.save()
@@ -115,7 +131,8 @@ def collect(p: Posts) -> int:
 
 
 def run(p: Posts, now=None) -> int:
-    nicks, cid = p.state.setdefault("nicks", {}), p.state["channels"].get("nick")
+    p.state.setdefault("nicks", {})
+    cid = p.state["channels"].get("nick")
     n = collect(p)
     if cid not in p.b.live:
         return 0
@@ -134,15 +151,15 @@ def run(p: Posts, now=None) -> int:
                 nick = roblox_user(g[1]) if g else None
             except (OSError, ValueError, KeyError):
                 break   # Roblox не ответил: вернёмся к этому сообщению в следующий раз
-            p.api.put(f"/channels/{cid}/messages/{m['id']}/reactions/{OK if nick else NO}/@me")
-            if nick:
-                k = key(p, m["author"]["id"])
-                nicks[k], n = nick, n + 1
-                for row in p.state.get("owed", {}).pop(k, []):
-                    _say(p, row, nick)
+            k = key(p, m["author"]["id"])
+            mine = bool(nick) and holder(p, nick) in (None, k)
+            p.api.put(f"/channels/{cid}/messages/{m['id']}/reactions/{OK if mine else NO}/@me")
+            if mine:
+                take(p, k, nick)
+                n += 1
             else:
                 p.api.post(f"/channels/{cid}/messages", {
-                    "content": MISS[_lang(p, m["author"]["id"])], "message_reference": {"message_id": m["id"], "fail_if_not_exists": False},
+                    "content": (TAKEN if nick else MISS)[_lang(p, m["author"]["id"])], "message_reference": {"message_id": m["id"], "fail_if_not_exists": False},
                     "components": button(_lang(p, m["author"]["id"])), "allowed_mentions": {"parse": [], "replied_user": True}})
         p.state["nick_seen"] = m["id"]
         p.b.save()
