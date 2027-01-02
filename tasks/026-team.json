@@ -1,0 +1,1 @@
+{"steps":[{"do":"setup"},{"do":"arrange"},{"do":"buttons","url":"https://snipe-rush-panel.sniperush.workers.dev/interactions"},{"do":"overview"},{"do":"api","method":"GET","path":"/guilds/{guild}/roles"},{"do":"api","method":"GET","path":"/guilds/{guild}/auto-moderation/rules"}]}
