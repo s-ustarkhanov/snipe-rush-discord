@@ -126,6 +126,11 @@ class WebPanel(panel.Panel):
     def connect(self, token=None):
         return super().connect("web")
 
+    def need(self):
+        """Фоновый поток браузера подключается сам, при первой же работе."""
+        if not self.api:
+            self.connect()
+
     def _image(self, a):
         v = a.get("image")
         if v and v.startswith("ready:"):

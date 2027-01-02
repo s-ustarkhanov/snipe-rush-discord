@@ -10,8 +10,7 @@ import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEXTS = os.path.join(ROOT, "texts")
-FOOTER = {"ru": "Автоматическое сообщение бота", "en": "Automated message",
-          None: "Автоматическое сообщение бота"}   # None: служебные каналы
+FOOTER = {"ru": "SNIPE RUSH", "en": "SNIPE RUSH", None: "Автоматическое сообщение бота"}   # None: служебные каналы
 
 
 class TextError(Exception):

@@ -36,6 +36,8 @@ function when(iso) {
   if (diff === 1) return "завтра " + t;
   return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${t}`;
 }
+const hash = n => /^[\p{L}\p{N}_-]/u.test(n || "") ? "#" + n : n || "";   // «📢・news» уже со значком
+const plain = t => String(t || "").replace(/\*\*/g, "").replace(/<#(\d+)>/g, (_, i) => hash(chan(i)?.name || "канал"));
 const date = iso => { const d = new Date(iso); return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`; };
 function many(n, one, few, lots) {
   const a = n % 100, b = n % 10;
@@ -110,7 +112,7 @@ function rich(text, men = {}) {
     else if (g[9] || g[10]) out.push(link(g[9] || g[10], g[9] || g[10]));
     else if (g[11]) out.push(m("@" + (men[g[11]] || (g[11] === S.status?.bot?.id ? S.status.bot.name : "игрок"))));
     else if (g[12]) out.push(m("@" + (role(g[12])?.name || "роль")));
-    else if (g[13]) out.push(m("#" + (chan(g[13])?.name || "канал")));
+    else if (g[13]) out.push(m(hash(chan(g[13])?.name || "канал")));
     else if (g[14]) out.push(m(when(Number(g[14]) * 1000)));
     else if (g[15]) out.push(m({ customize: "Каналы и роли", browse: "Обзор каналов", guide: "Путеводитель" }[g[15]] || g[15]));
     else if (g[16]) out.push(h("img", { alt: g[16], width: 20, height: 20, src: `https://cdn.discordapp.com/emojis/${g[17]}.png?size=32` }));
@@ -121,8 +123,8 @@ function rich(text, men = {}) {
 }
 const safe = u => /^(https:\/\/|data:image\/|blob:|\/images\/)/.test(u || "") ? u : "";
 function embed(e) {
-  return h("div.embed", { style: `border-left-color:${color(e.color)}` }, e.title && h("h3", {}, rich(e.title)), e.text && h("div.text", {}, rich(e.text)),
-    safe(e.image) && h("img", { src: safe(e.image), alt: "", loading: "lazy" }), e.footer && h("small", {}, e.footer));
+  return h("div.embed", { style: `border-left-color:${color(e.color)}` }, safe(e.image) && h("img", { src: safe(e.image), alt: "", loading: "lazy" }), e.title && h("h3", {}, rich(e.title)), e.text && h("div.text", {}, rich(e.text)),
+    e.footer && h("small", {}, e.footer));
 }
 function file(f) {
   const t = f.content_type || "", u = safe(f.url);
@@ -254,16 +256,16 @@ async function home() {
     const wait = ["help", "bugs", "ideas"].flatMap(k => o[k].waiting.map(t => ({ ...t, kind: k })));
     const stat = (n, t, s, to, hot) => h("button.card.stat", { type: "button", class: hot ? "hot" : "", onclick: () => go(...to) }, h("b.num", {}, n), t, h("br"), h("small", {}, s));
     show(head("Обзор", "Что происходит на сервере", btn("Новый пост", () => go("posts"), "main")),
-      h("div.grid.g4", {}, stat(o.help.open, "Жалобы", o.help.waiting.length ? many(o.help.waiting.length, "ждёт ответа", "ждут ответа", "ждут ответа") : "все с ответом", ["help"], o.help.waiting.length),
-        stat(o.bugs.open, "Баги", o.bugs.waiting.length ? many(o.bugs.waiting.length, "без ответа", "без ответа", "без ответа") : "все с ответом", ["bugs"], o.bugs.waiting.length),
-        stat(o.ideas.open, "Идеи", o.ideas.waiting.length ? many(o.ideas.waiting.length, "без ответа", "без ответа", "без ответа") : "все с ответом", ["bugs"], o.ideas.waiting.length),
+      h("div.grid.g4", {}, stat(o.help.open, "Жалобы", o.help.waiting.length ? many(o.help.waiting.length, "ждёт ответа", "ждут ответа", "ждут ответа") : o.help.open ? "все с ответом" : "новых нет", ["help"], o.help.waiting.length),
+        stat(o.bugs.open, "Баги", o.bugs.waiting.length ? many(o.bugs.waiting.length, "без ответа", "без ответа", "без ответа") : o.bugs.open ? "все с ответом" : "новых нет", ["bugs"], o.bugs.waiting.length),
+        stat(o.ideas.open, "Идеи", o.ideas.waiting.length ? many(o.ideas.waiting.length, "без ответа", "без ответа", "без ответа") : o.ideas.open ? "все с ответом" : "новых нет", ["bugs"], o.ideas.waiting.length),
         stat(o.blocked.length, "Остановил фильтр", "за 7 дней", ["home"])),
       h("div.grid.g2", { style: "margin-top:16px" },
         h("div.card", {}, h("h2", {}, "Ждут твоего ответа"), wait.length ? wait.map(t => h("button.item", { type: "button", onclick: () => go(t.kind === "help" ? "help" : "bugs", t.id, t.kind) }, h("b", {}, { help: "🛟 ", bugs: "🐞 ", ideas: "💡 " }[t.kind] + t.name), h("p", {}, `${t.last.author}: ${t.last.text || "вложение"}`), h("p", {}, `${t.lang.toUpperCase()}, ${when(t.at)}`))) : none("Всё отвечено", "Новые жалобы, баги и идеи появятся здесь.")),
         h("div.card", {}, h("h2", {}, "Ближайшие посты"), o.queue.length ? o.queue.map(q => h("div.line", {}, h("div.grow", {}, h("b", {}, (q.en.title || q.ru.title) || "Без заголовка"), h("div.sub", {}, `${keyName[q.channel]}, ${when(q.at)}${q.repeat ? ", повтор" : ""}`)))) : none("Ничего не запланировано", "Запланированный пост выйдет сам, даже если пульт закрыт."),
           o.contest && h("div.line", {}, h("div.grow", {}, h("b", {}, "🏆 " + o.contest.name), h("div.sub", {}, `Идёт до ${when(o.contest.end)}`)), btn("Открыть", () => go("clips", "contest"), "sm")),
           o.earned > 0 && h("div.line", {}, h("div.grow", {}, h("b", {}, "🎖 Роли за активность"), h("div.sub", {}, many(o.earned, "человек заслужил", "человека заслужили", "человек заслужили") + " роль")), btn("Решить", () => go("clips", "roles"), "sm"))),
-        h("div.card", {}, h("h2", {}, "Последние сообщения"), o.recent.length ? o.recent.slice(0, 8).map(m => h("button.item", { type: "button", onclick: () => go("chats", m.channel) }, h("b", {}, m.author.name), h("p", {}, m.text || (m.files.length ? "📎 " + m.files[0].filename : "вложение")), h("p", {}, `#${chan(m.channel)?.name || ""}, ${when(m.at)}`))) : none("Пока тихо", "Здесь появятся сообщения из чатов и клипов.")),
+        h("div.card", {}, h("h2", {}, "Последние сообщения"), o.recent.length ? o.recent.slice(0, 8).map(m => h("button.item", { type: "button", onclick: () => go("chats", m.channel) }, h("b", {}, m.author.name), h("p", {}, m.text || (m.files.length ? "📎 " + m.files[0].filename : "вложение")), h("p", {}, `${hash(chan(m.channel)?.name)}, ${when(m.at)}`))) : none("Пока тихо", "Здесь появятся сообщения из чатов и клипов.")),
         h("div.card", {}, h("h2", {}, "Что остановил фильтр"), o.blocked.length ? o.blocked.map(b => h("div.line", {}, h("div.grow", {}, h("b", {}, b.name), h("div.sub.text", {}, b.text || b.rule)), btn("Открыть", () => person(b.user), "sm"))) : none("Нарушений нет", "Мат, спам и чужие приглашения бот удаляет сам."))));
   }
   await draw(); const t = setInterval(() => document.hidden || draw().catch(() => {}), 45000); leave = () => clearInterval(t);
@@ -305,7 +307,7 @@ async function tagsOf(x) {
 async function chats(open) {
   const list = h("div.list", {}), right = h("div", { style: "min-height:0;display:grid" }); let room = null, cur = open || S.names.keys["chat.en"];
   const cats = S.names.channels.filter(c => c.type === 4).sort((a, b) => a.position - b.position), rows = p => S.names.channels.filter(c => c.parent_id === p && [0, 5].includes(c.type) && c.id !== S.names.keys["bot-data"]).sort((a, b) => a.position - b.position);
-  function pick(id) { room?.stop(); cur = id; const c = chan(id); room = talk(id, { top: [h("div.grow", {}, h("h2", {}, "#" + (c?.name || "")), h("div.sub", {}, (c?.topic || "").slice(0, 110))), btn("Настроить", () => channelEdit(c), "sm")] }); right.replaceChildren(room.el); paint(); }
+  function pick(id) { room?.stop(); cur = id; const c = chan(id); room = talk(id, { top: [h("div.grow", {}, h("h2", {}, hash(c?.name)), h("div.sub", {}, plain(c?.topic).slice(0, 110))), btn("Настроить", () => channelEdit(c), "sm")] }); right.replaceChildren(room.el); paint(); }
   const paint = () => list.replaceChildren(...cats.flatMap(k => { const r = rows(k.id); return r.length ? [h("div.sub", { style: "padding:10px 12px 4px;font-size:12px;font-weight:700" }, k.name), ...r.map(c => h("button.item", { type: "button", style: "padding:7px 12px", class: c.id === cur ? "on" : "", onclick: () => pick(c.id) }, c.name))] : []; }));
   show(head("Чаты", "Читай и пиши от имени бота"), h("div.split", {}, h("div.card", {}, list), right)); leave = () => room?.stop();
   if (cur) pick(cur); else paint();
@@ -330,7 +332,7 @@ async function posts(tab = "new") {
   }
   if (tab === "sent") {
     const { posts: p } = await api("recent");
-    return put(h("div.grid.g2", {}, p.length ? p.map(m => h("div.card", {}, h("div.sub", {}, `#${chan(m.channel)?.name}, ${when(m.at)}`), message(m, m.channel, { again: () => go("posts", "sent") }))) : h("div.card", {}, none("Постов ещё не было", "Первый можно написать прямо сейчас."))));
+    return put(h("div.grid.g2", {}, p.length ? p.map(m => h("div.card", {}, h("div.sub", {}, `${hash(chan(m.channel)?.name)}, ${when(m.at)}`), message(m, m.channel, { again: () => go("posts", "sent") }))) : h("div.card", {}, none("Постов ещё не было", "Первый можно написать прямо сейчас."))));
   }
   const draw = async d => {
     const p = await api("plan", d ? { do: d } : {});
@@ -344,7 +346,7 @@ async function compose(put) {
   const lib = compose.lib ||= await api("templates"), d = draft, right = h("div", {}), img = h("div", {});
   const see = () => {
     const one = (l, t) => { const x = d[l]; if (d.poll) return h("div.embed", {}, h("h3", {}, x.title || "Вопрос"), d.poll.answers.map(a => h("div.react", { style: "display:block;padding:6px 10px" }, `${a.emoji || "•"} ${a[l] || "ответ"}`)));
-      return x.text.trim() ? [h("label.f", { style: "margin-top:12px" }, `${t}: #${chan(S.names.keys[d.channel + "." + l])?.name || keyName[d.channel]}`), d.ping !== "no" && h("span.men", {}, d.ping === "all" && !(d.en.text.trim() && d.ru.text.trim()) ? "@everyone" : "@" + (l === "en" ? "English" : "Русский")), embed({ title: x.title || (l === "en" ? "📢 News" : "📢 Новости"), text: x.text.replace(/\{#([\w-]+)\}/g, (_, k) => `<#${S.names.keys[k + "." + l] || S.names.keys[k] || ""}>`), color: 0x5b8cff, image: d.pic && !(l === "en" && d.pic.startsWith("/images/")) ? d.pic : d.pic?.replace("/images/", "/images/en/"), footer: l === "en" ? "Automated message" : "Автоматическое сообщение бота" }), d.play && h("span.linkbtn", {}, l === "en" ? "🎮 Play" : "🎮 Играть")] : null; };
+      return x.text.trim() ? [h("label.f", { style: "margin-top:12px" }, `${t}: ${hash(chan(S.names.keys[d.channel + "." + l])?.name || keyName[d.channel])}`), d.ping !== "no" && h("span.men", {}, d.ping === "all" && !(d.en.text.trim() && d.ru.text.trim()) ? "@everyone" : "@" + (l === "en" ? "English" : "Русский")), embed({ title: x.title || (l === "en" ? "📢 News" : "📢 Новости"), text: x.text.replace(/\{#([\w-]+)\}/g, (_, k) => `<#${S.names.keys[k + "." + l] || S.names.keys[k] || ""}>`), color: 0x5b8cff, image: d.pic && !(l === "en" && d.pic.startsWith("/images/")) ? d.pic : d.pic?.replace("/images/", "/images/en/"), footer: "SNIPE RUSH" }), d.play && h("span.linkbtn", {}, l === "en" ? "🎮 Play" : "🎮 Играть")] : null; };
     right.replaceChildren(h("h2", {}, "Как это будет выглядеть"), ...[one("en", "ENGLISH"), one("ru", "РУССКИЙ")].flat().filter(Boolean)); if (right.children.length < 2) right.append(none("Начни писать", "Здесь появится готовый пост."));
   };
   const pic = () => img.replaceChildren(h("div.row", {}, btn("Своя картинка", () => pickImage(v => { d.image = d.pic = v; pic(); see(); }), "sm"), btn("Из готовых", gallery, "sm"), d.pic && btn("Убрать", () => { d.image = d.pic = null; pic(); see(); }, "sm ghost"), d.pic && h("span.pill.ok", {}, "выбрана")));
@@ -432,9 +434,9 @@ async function channels(tab = "channels") {
   await names(true); const again = () => go("channels", tab), C = S.names.channels, icon = { 0: "#", 2: "🔊", 4: "📁", 5: "📢", 15: "💬" };
   const bar = tabs([["channels", "Каналы"], ["roles", "Роли"]], tab, t => go("channels", t));
   if (tab === "roles") return show(head("Роли", "Цвет, название и порядок значков", bar, btn("Новая роль", () => roleEdit(null, again), "main")), h("div.card", {}, S.names.roles.filter(r => r.name !== "@everyone").sort((a, b) => b.position - a.position).map(r => h("div.line", {}, h("span", { style: `width:14px;height:14px;border-radius:50%;background:${color(r.color)}` }), h("div.grow", {}, h("b", {}, r.name), r.managed && h("span.pill", { style: "margin-left:8px" }, "бот"), r.hoist && h("span.sub", {}, "  отдельно в списке")), !r.managed && btn("Изменить", () => roleEdit(r, again), "sm")))));
-  const line = c => h("div.line", {}, h("span.sub", { style: "width:24px;text-align:center" }, icon[c.type] || "•"), h("div.grow", {}, h("b", {}, c.name), c.hidden && h("span.pill.wait", { style: "margin-left:8px" }, "скрыт"), c.locked && h("span.pill", { style: "margin-left:8px" }, "только чтение"), h("div.sub", {}, (c.topic || "").slice(0, 120))), btn("Изменить", () => channelEdit(c, again), "sm"));
-  const cats = C.filter(c => c.type === 4).sort((a, b) => a.position - b.position), kids = p => C.filter(c => c.type !== 4 && (c.parent_id || null) === p).sort((a, b) => (a.type === 2) - (b.type === 2) || a.position - b.position);
-  show(head("Каналы", "Названия, описания и доступ", bar, btn("Новый канал", () => channelNew(cats, again), "main")), kids(null).length > 0 && h("div.card", {}, kids(null).map(line)), h("div.grid.g2", {}, cats.map(k => h("div.card", {}, h("h2", {}, k.name, h("span.grow"), btn("Изменить", () => channelEdit(k, again), "sm")), kids(k.id).length ? kids(k.id).map(line) : h("p.sub", {}, "Папка пустая")))));
+  const line = c => h("div.line", {}, h("span.sub", { style: "width:24px;text-align:center" }, icon[c.type] || "•"), h("div.grow", {}, h("b", {}, c.name), c.hidden && h("span.pill.wait", { style: "margin-left:8px" }, "скрыт"), c.locked && h("span.pill", { style: "margin-left:8px" }, "только чтение"), h("div.sub", {}, plain(c.topic).slice(0, 120))), btn("Изменить", () => channelEdit(c, again), "sm"));
+  const cats = C.filter(c => c.type === 4).sort((a, b) => a.position - b.position), kids = p => C.filter(c => [0, 2, 5, 13, 15].includes(c.type) && (c.parent_id || null) === p).sort((a, b) => (a.type === 2) - (b.type === 2) || a.position - b.position);
+  show(head("Каналы", "Названия, описания и доступ", bar, btn("Новый канал", () => channelNew(cats, again), "main")), kids(null).length > 0 && h("div.card", { style: "margin-bottom:16px" }, kids(null).map(line)), h("div.grid.g2", {}, cats.map(k => h("div.card", {}, h("h2", {}, k.name, h("span.grow"), btn("Изменить", () => channelEdit(k, again), "sm")), kids(k.id).length ? kids(k.id).map(line) : h("p.sub", {}, "Папка пустая")))));
 }
 function channelNew(cats, again) {
   let type = "text", parent = cats[1]?.id || ""; const name = h("input", { type: "text", maxLength: 100 }); let hidden = false;
@@ -477,7 +479,7 @@ async function start() {
   await names(); const want = location.hash.slice(1); await go(VIEWS[want] ? want : "home");
   if (start.on) return; start.on = true;
   // Пока пульт открыт, бот работает без ожидания: проверяет ники, команды и новые жалобы.
-  const tick = async () => { try { if (!local) auto ||= engine(); const before = S.waiting.help, last = await api("tick", {}, auto); if (S.status) S.status.last = last; const r = await api("threads", { kind: "help" }); S.waiting.help = r.threads.filter(t => t.waiting).length; side(); if (S.waiting.help > before) toast("🛟 Новая жалоба ждёт ответа"); } catch { /* попробуем в следующий раз */ } };
+  const tick = async () => { try { if (!local) auto ||= engine(); const before = S.waiting.help, last = await api("tick", {}, auto); if (S.status) S.status.last = last; const r = await api("threads", { kind: "help" }); S.waiting.help = r.threads.filter(t => t.waiting).length; side(); if (S.waiting.help > before) toast("🛟 Новая жалоба ждёт ответа"); } catch (e) { if (S.status && !e.login) { S.status.last = { result: "сбой: " + e.message }; side(); } /* попробуем в следующий раз */ } };
   setTimeout(tick, 6000); setInterval(tick, 150000);
 }
 (async () => {
