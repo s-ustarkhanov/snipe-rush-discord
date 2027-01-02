@@ -68,7 +68,7 @@ window.GUIDE = {
 window.guideView = async (section = "") => {
   const G = window.GUIDE, bold = s => s.split(/\*\*(.+?)\*\*/).map((x, i) => i % 2 ? h("b", {}, x) : x), open = id => btn("Открыть " + VIEWS[id][0], () => go(id), "sm");
   const find = h("input", { type: "search", placeholder: "Что хочешь сделать?", "aria-label": "Поиск по инструкции", style: "width:280px", oninput: () => draw() }), box = h("div", {});
-  const item = ([id, t, steps, tip], i, all) => h("details.how", { open: all.length < 4 }, h("summary", {}, t), h("ol", {}, steps.map(s => h("li", {}, bold(s)))), tip && h("p.tip", {}, bold(tip)), open(id));
+  const item = ([id, t, steps, tip], i, all) => h("details.how", { open: all.length < 4 && !!(section || find.value.trim()) }, h("summary", {}, t), h("ol", {}, steps.map(s => h("li", {}, bold(s)))), tip && h("p.tip", {}, bold(tip)), open(id));
   const block = (t, sub, ...x) => h("section.card", {}, h("h2", {}, t), sub && h("p.sub", {}, sub), x);
   const pair = (rows) => rows.map(([a, b]) => h("div.line", {}, h("div.grow", {}, h("b", {}, a), h("div.sub", {}, bold(b)))));
   function groups(rows) {
