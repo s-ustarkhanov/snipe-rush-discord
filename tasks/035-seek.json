@@ -1,0 +1,1 @@
+{"steps":[{"do":"setup"},{"do":"api","method":"GET","path":"/channels/{#nick}/messages?limit=3"},{"do":"api","method":"GET","path":"/channels/{#lfg.ru}/messages?limit=5"},{"do":"api","method":"GET","path":"/channels/{#lfg.en}/messages?limit=5"}]}
