@@ -258,13 +258,11 @@ class Builder:
                     self.say(f"  ~ права роли «{r['name']}»")
         mod, helper = self.crew("mod"), self.crew("helper")
         if mod and helper:
-            order = sorted((r for r in self.live_roles.values() if r["id"] != self.gid), key=lambda r: (r["position"], -int(r["id"])))
-            ids = [r["id"] for r in order if r["id"] != helper[0]]
-            ids.insert(ids.index(mod[0]), helper[0])
-            if ids != [r["id"] for r in order]:
-                mine = max(self.live_roles[r]["position"] for r in self.bot_roles)
-                below = [i for i in ids if self.live_roles[i]["position"] < mine]
-                self.api.patch(base, [{"id": i, "position": n + 1} for n, i in enumerate(below)], REASON)
+            at, now = self.live_roles[mod[0]]["position"], self.live_roles[helper[0]]["position"]
+            between = [r for r in self.live_roles.values() if now < r["position"] < at]
+            if now < at and between:   # хелпер встаёт сразу под модератором, остальные сдвигаются на место ниже
+                self.api.patch(base, [{"id": r["id"], "position": max(1, r["position"] - 1)} for r in between]
+                               + [{"id": helper[0], "position": at - 1}], REASON)
                 self.say("  ~ порядок ролей")
         for key, _, _, _, access, _ in CHANNELS:
             c = self.live.get(self.state["channels"].get(key))
