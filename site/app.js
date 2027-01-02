@@ -59,15 +59,23 @@ function engine() {
     else { waits.get(data.id)?.(data.answer); waits.delete(data.id); }
   };
   w.onerror = () => up.no(new Error("Пульт не загрузился. Обнови страницу."));
-  return { ready, call: (name, args) => new Promise(ok => { waits.set(++n, ok); w.postMessage({ id: n, name, args }); }), stop: () => w.terminate() };
+  const me = { ready, up: false, call: (name, args) => new Promise(ok => { waits.set(++n, ok); w.postMessage({ id: n, name, args }); }), stop: () => w.terminate() };
+  ready.then(() => { me.up = true; }, () => {});
+  return me;
 }
+// Пока мотор заводится, показываем то, что видели в прошлый раз, а потом обновляем.
+const READS = new Set(["status", "names", "overview", "threads", "clips", "prizes", "contest", "queue", "recent", "plan", "team", "shield", "people", "log", "earned", "bans"]);
+const memo = (name, args) => "c:" + name + JSON.stringify(args);
+const forget = () => Object.keys(localStorage).filter(k => k.startsWith("c:")).forEach(k => localStorage.removeItem(k));
 async function api(name, args = {}, from = main) {
   let a;
   if (local) {
     const r = await fetch("/api/" + name, { method: "POST", headers: { "Content-Type": "application/json", "X-Key": local }, body: JSON.stringify(args) });
     const v = await r.json(); a = r.ok ? { ok: true, result: v } : { ok: false, error: v.error };
   } else {
+    if (from === main && !main.up && READS.has(name)) { const old = localStorage.getItem(memo(name, args)); if (old) { S.old = true; return JSON.parse(old); } }
     await from.ready; a = await from.call(name, args);
+    if (a.ok && READS.has(name)) try { const v = JSON.stringify(a.result); if (v.length < 3e5) localStorage.setItem(memo(name, args), v); } catch { forget(); }
   }
   if (a.ok) return a.result;
   if (a.login) { enter(); throw Object.assign(new Error(a.error), { login: true }); }
@@ -82,7 +90,13 @@ const chan = id => S.names.channels.find(c => c.id === id);
 const role = id => S.names.roles.find(r => r.id === id);
 const keyName = { news: "Новости", updates: "Обновления", contests: "Конкурсы", chat: "Чат", lfg: "Поиск команды", clips: "Клипы", art: "Арт" };
 const langOf = id => { const k = Object.entries(S.names.keys).find(([, v]) => v === id)?.[0] || ""; return k.endsWith(".ru") ? "RU" : k.endsWith(".en") ? "EN" : ""; };
-const color = n => n ? "#" + n.toString(16).padStart(6, "0") : "#93a0c8";
+// Цвет роли выбран для тёмного Discord, на белом фоне светлые цвета делаем гуще, чтобы имя читалось.
+const color = (n, text) => {
+  if (!n) return "var(--mute)";
+  let c = [n >> 16 & 255, n >> 8 & 255, n & 255];
+  if (text && document.documentElement.dataset.theme !== "dark") while (c[0] * .299 + c[1] * .587 + c[2] * .114 > 125) c = c.map(x => x * .93);
+  return `rgb(${c.map(Math.round).join()})`;
+};
 async function names(now) { S.names = await api("names", { now }); }
 
 function ava(u, small) {
@@ -224,25 +238,29 @@ function talk(channel, { top, quick, hint } = {}) {
 const main$ = $("#main"); let leave = () => {}, page = "";
 const head = (title, sub, ...right) => h("div.head", {}, h("div", {}, h("h1", {}, title), sub && h("div.sub", {}, sub)), h("div.sp"), right);
 function show(...x) { main$.replaceChildren(...x.flat().filter(Boolean)); }
-const loading = title => show(head(title), h("div.card", {}, none("Загружаю", "Спрашиваю у Discord.")));
+const loading = title => show(head(title), h("div.grid.g4.ghosts", {}, [1, 2, 3, 4].map(() => h("div.card"))), h("div.grid.g2.ghosts", { style: "margin-top:16px" }, [1, 2].map(() => h("div.card", { style: "min-height:240px" }))));
 
 const VIEWS = {
   home: ["🏠", "Обзор", home], help: ["🛟", "Жалобы", (...a) => threads("help", ...a)], apps: ["📋", "Заявки", (...a) => threads("team", ...a)], bugs: ["🐞", "Баги и идеи", (...a) => threads("bugs", ...a)], chats: ["💬", "Чаты", chats],
   posts: ["📣", "Посты", posts], clips: ["🎬", "Клипы и конкурсы", clips], people: ["👥", "Люди", people], crew: ["👮", "Команда", crew], shield: ["🛡️", "Защита", shield], channels: ["🗂", "Каналы и роли", channels], log: ["📜", "Журнал", journal] };
 async function go(id, ...a) {
-  leave(); leave = () => {}; page = id; side(); main$.scrollTop = 0;
+  leave(); leave = () => {}; page = id; go.args = a; side(); main$.scrollTop = 0;
   if (!local) history.replaceState(null, "", "#" + id);
   const mine = Symbol(); go.now = mine;
   try { await VIEWS[id][2](...a); } catch (e) { oops(e); if (go.now === mine && !e.login) show(head(VIEWS[id][1]), h("div.card", {}, none("Не открылось", e.message), h("div", { style: "text-align:center" }, btn("Попробовать ещё раз", () => go(id, ...a))))); }
 }
-const still = id => page === id;
+const still = id => page === id, dark = () => document.documentElement.dataset.theme === "dark";
+function flipTheme() {
+  const d = !dark(); if (d) document.documentElement.dataset.theme = "dark"; else delete document.documentElement.dataset.theme;
+  localStorage.setItem("theme", d ? "dark" : "light"); side(); if (page === "people" || page === "channels") go(page, ...go.args);
+}
 function side() {
   const g = S.status?.guild; if (!g) return $("#side").replaceChildren();
   const w = S.waiting, hot = { help: w.help, apps: w.team || 0, bugs: w.bugs + w.ideas };
   $("#side").replaceChildren(h("div.brand", {}, h("img", { src: "/icon.png", alt: "" }), h("div", {}, h("b", {}, g.name), h("small", {}, g.members ? many(g.members, "человек", "человека", "человек") + (g.online ? `, онлайн ${g.online}` : "") : "Discord"))),
     ...Object.entries(VIEWS).map(([id, [i, t]]) => h("button.nav", { type: "button", title: t, "aria-current": page === id ? "page" : null, class: page === id ? "on" : "", onclick: () => go(id) }, h("i", { "aria-hidden": "true" }, i), h("span", {}, t), hot[id] > 0 && h("b.badge", { title: "Ждут ответа" }, hot[id]))),
     h("div.foot", {}, h("span.dot", { class: /ошибка|сбой/.test(S.status.last?.result) ? "bad" : "" }), "Бот " + S.status.bot.name, h("br"), S.status.last?.result ? "Проверка: " + S.status.last.result : "", h("div", { style: "margin-top:8px" },
-      !local && h("button.btn.sm.ghost", { type: "button", onclick: async () => { await site("/auth/logout"); location.reload(); } }, "Выйти"))));
+      !local && h("button.btn.sm.ghost", { type: "button", onclick: async () => { forget(); await site("/auth/logout"); location.reload(); } }, "Выйти"), " ", h("button.btn.sm.ghost", { type: "button", title: "Светлая или тёмная тема", onclick: flipTheme }, dark() ? "☀️ Светлая" : "🌙 Тёмная"))));
   const all = hot.help + hot.apps + hot.bugs; document.title = (all ? `(${all}) ` : "") + "SNIPE RUSH Пульт";
 }
 
@@ -431,7 +449,7 @@ async function person(id) {
     body.replaceChildren(h("div.row", {}, ava(p), h("div.grow", {}, h("b", {}, p.login), h("div.sub", {}, `На сервере с ${p.joined ? date(p.joined) : "?"}, аккаунт создан ${date(p.created)}`)), p.owner && h("span.pill.wait", {}, "владелец"), p.muted && h("span.pill.bad", {}, "тайм-аут до " + when(p.muted))),
       h("div", { style: "margin-top:14px" }, said), h("h3", { style: "margin:18px 0 8px" }, "Выдать быстро"), h("div.row", {}, quick.map(r => btn((has(r) ? "✓ " : "") + r.name, flip(r), has(r) ? "main sm" : "sm"))),
       h("h3", { style: "margin:18px 0 8px" }, "Выдать в игре"), h("div.row.nowrap", {}, prize, nick, btn("Записать", async () => { const r = await api("gift", { id, prize: prize.value, nick: nick.value }); if (r.command) { await copy(r.command).catch(() => {}); toast("Команда скопирована, вставь её в чат игры: " + r.command); } else toast("Записал. Как только игрок напишет свой ник, команда появится в «Призах»."); }, "main")),
-      h("h3", { style: "margin:18px 0 8px" }, "Все роли"), h("div.roles", {}, S.names.roles.filter(r => !r.managed && r.name !== "@everyone").sort((a, b) => b.position - a.position).map(r => h("button.role", { type: "button", disabled: r.position > top, title: r.position > top ? "Эта роль выше роли бота" : "", class: has(r) ? "on" : "", style: `color:${color(r.color)}`, "aria-pressed": String(has(r)), onclick: () => flip(r)().catch(oops) }, (has(r) ? "✓ " : "") + r.name))),
+      h("h3", { style: "margin:18px 0 8px" }, "Все роли"), h("div.roles", {}, S.names.roles.filter(r => !r.managed && r.name !== "@everyone").sort((a, b) => b.position - a.position).map(r => h("button.role", { type: "button", disabled: r.position > top, title: r.position > top ? "Эта роль выше роли бота" : "", class: has(r) ? "on" : "", style: `color:${color(r.color, true)}`, "aria-pressed": String(has(r)), onclick: () => flip(r)().catch(oops) }, (has(r) ? "✓ " : "") + r.name))),
       !p.owner && !p.bot && [h("h3", { style: "margin:20px 0 8px" }, "Наказать"), h("div.row", {}, p.muted ? btn("Снять тайм-аут", act({ do: "unmute" }, "Тайм-аут снят")) : [[10, "10 минут"], [60, "час"], [1440, "день"], [10080, "неделя"]].map(([n, t]) => btn("Тайм-аут: " + t, () => ask("Тайм-аут", `${p.name} не сможет писать и говорить: ${t}.`, "Выдать", { do: "mute", minutes: n }, "Тайм-аут выдан"), "sm")), btn("Выгнать", () => ask("Выгнать?", p.name + " сможет вернуться по приглашению.", "Выгнать", { do: "kick" }, "Выгнан"), "red sm"), btn("Заблокировать", () => ask("Заблокировать?", p.name + " не сможет вернуться, пока ты его не разблокируешь.", "Заблокировать", { do: "ban" }, "Заблокирован"), "red sm"))]);
   }
   draw(); return m;
@@ -503,7 +521,7 @@ function channelEdit(c, again) {
   [["Сохранить", async () => { const a = { do: "edit", id: c.id, name: name.value }; if (text) a.topic = topic.value; if ([0, 15].includes(c.type)) a.slow = Number(slow); if (text && !ro) a.locked = locked; if (!ro) a.hidden = hidden; await api("channel", a); toast("Сохранено"); await names(true); again?.(); }, "main"]]);
 }
 function roleEdit(r, again) {
-  const name = h("input", { type: "text", value: r?.name || "", maxLength: 100 }), col = h("input", { type: "color", value: r ? color(r.color) : "#ffad33", "aria-label": "Цвет" }); let hoist = !!r?.hoist, men = !!r?.mentionable;
+  const name = h("input", { type: "text", value: r?.name || "", maxLength: 100 }), col = h("input", { type: "color", value: "#" + (r?.color || 0xffad33).toString(16).padStart(6, "0"), "aria-label": "Цвет" }); let hoist = !!r?.hoist, men = !!r?.mentionable;
   const m = modal(r ? "Роль" : "Новая роль", h("div", {}, h("div.row.nowrap", { style: "margin-bottom:14px" }, name, col), h("div", { style: "margin-bottom:8px" }, check("Показывать отдельно в списке людей", hoist, v => hoist = v)), check("Разрешить всем упоминать", men, v => men = v), !r && h("p.sub", {}, "Новая роль ничего не разрешает, это просто отличие. Власть дают роли модератора и разработчика."), r && h("div", { style: "margin-top:20px" }, btn("Удалить…", () => { const t = h("input", { type: "text" }); modal("Удалить роль?", h("div", {}, h("p", {}, "Она пропадёт у всех. Чтобы подтвердить, напиши название: ", h("b", {}, r.name)), t), [["Удалить навсегда", async () => { await api("role_edit", { do: "delete", id: r.id, confirm: t.value }); toast("Удалено"); m.close(); again?.(); }, "red"]]); }, "red sm"))),
   [["Сохранить", async () => { await api("role_edit", { do: r ? "edit" : "create", id: r?.id, name: name.value, color: col.value, hoist, mentionable: men }); toast("Сохранено"); await names(true); again?.(); }, "main"]]);
 }
@@ -519,22 +537,24 @@ async function journal() {
 // ================================================================ вход и запуск
 
 function enter() {
-  S.status = null; side(); leave(); leave = () => {}; page = "";
+  S.status = null; forget(); side(); leave(); leave = () => {}; page = "";
   const code = h("input", { type: "text", placeholder: "ABCD-2345", autocomplete: "one-time-code", maxLength: 12, style: "font-size:22px;letter-spacing:.12em;text-align:center;text-transform:uppercase", "aria-label": "Код" });
   const step2 = h("form", { hidden: true, onsubmit: async e => { e.preventDefault(); const r = await site("/auth/login", { code: code.value }); if (r.ok) return start(); toast((await r.json()).error, true); } }, h("p", {}, "Код пришёл в канал ", h("b", {}, "🤖bot-data"), " на твоём сервере, его видят только админы. Вставь его сюда:"), code, h("div", { style: "margin-top:14px" }, h("button.btn.main", { type: "submit" }, "Войти")));
   show(h("div.card.login", {}, h("img", { src: "/icon.png", alt: "" }), h("h1", {}, "Пульт SNIPE RUSH"), h("p.sub", {}, "Сайт только для владельца. Пароль не нужен: бот пришлёт код в твой Discord."), btn("Получить код", async () => { const r = await site("/auth/code"); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Discord сейчас не отвечает."); step2.hidden = false; code.focus(); toast("Код отправлен в bot-data"); }, "main"), step2));
 }
 async function start() {
-  show(h("div.card.login", {}, h("img", { src: "/icon.png", alt: "" }), h("h1", {}, "Открываю пульт"), h("p.sub", {}, "В первый раз это занимает несколько секунд.")));
-  if (!local) main ||= engine();
-  S.status = await api("status"); if (S.status.problem) { const p = S.status.problem; S.status = null; throw new Error(p); }
-  await names(); const want = location.hash.slice(1); await go(VIEWS[want] ? want : "home");
+  loading("Открываю"); const bar = h("div", { id: "load" }); if (!local) document.body.append(bar);
+  const first = async () => { S.status = await api("status"); if (S.status.problem) { const p = S.status.problem; S.status = null; throw new Error(p); } await names(); };
+  try { await first(); const want = location.hash.slice(1); await go(VIEWS[want] ? want : "home"); } catch (e) { bar.remove(); throw e; }
+  // Показали прошлые данные: как только мотор готов, берём свежие. Человека, который уже пишет, не перебиваем.
+  if (S.old) main.ready.then(async () => { S.old = false; await first(); side(); if (!$(".shade") && !/^(TEXTAREA|INPUT|SELECT)$/.test(document.activeElement?.tagName)) await go(page, ...(go.args || [])); }).catch(oops).finally(() => bar.remove()); else bar.remove();
   if (start.on) return; start.on = true;
   // Пока пульт открыт, бот работает без ожидания: проверяет ники, команды и новые жалобы.
   const tick = async () => { try { if (!local) auto ||= engine(); const before = S.waiting.help, last = await api("tick", {}, auto); if (S.status) S.status.last = last; const r = await api("threads", { kind: "help" }), q = await api("threads", { kind: "team" }); S.waiting.help = r.threads.filter(t => t.waiting).length; const apps = q.threads.filter(t => t.waiting).length; if (apps > (S.waiting.team || 0)) toast("📋 Новая заявка в команду"); S.waiting.team = apps; side(); if (S.waiting.help > before) toast("🛟 Новая жалоба ждёт ответа"); } catch (e) { if (S.status && !e.login) { S.status.last = { result: "сбой: " + e.message }; side(); } /* попробуем в следующий раз */ } };
-  setTimeout(tick, 6000); setInterval(tick, 150000);
+  setTimeout(tick, 20000); setInterval(tick, 150000);
 }
 (async () => {
+  if (!local) main = engine();   // мотор заводится сразу, даже пока человек вводит код
   try {
     if (!local && !(await site("/auth/me")).ok) return enter();
     await start();

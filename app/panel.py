@@ -13,7 +13,6 @@ import sys
 import time
 import traceback
 import urllib.parse
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -1010,6 +1009,7 @@ class Panel:
 # ---------------------------------------------------------------- проверочный сервер на своём компьютере
 
 def serve(panel: Panel, port: int = 0):
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer   # сайту не нужно, а грузится долго
     key = secrets.token_urlsafe(24)
 
     class H(BaseHTTPRequestHandler):

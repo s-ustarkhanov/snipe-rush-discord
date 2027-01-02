@@ -37,7 +37,7 @@ def build(pyodide: str | None):
   Referrer-Policy: no-referrer
   X-Robots-Tag: noindex
 /py/*
-  Cache-Control: public, max-age=604800
+  Cache-Control: public, max-age=31536000, immutable
 """)
     size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(DIST) for f in fs)
     print(f"dist: {size // 1024} КБ")
