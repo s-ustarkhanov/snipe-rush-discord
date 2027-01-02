@@ -921,6 +921,8 @@ class Panel:
                 extra = {"action": act, "what": next((c.get("new_value") or c.get("old_value") for c in e.get("changes") or [] if c["key"] == "name"), "")}
             if not do or not e.get("user_id"):
                 continue
+            if do in ("role", "nick") and e["user_id"] == e.get("target_id"):   # сам себе выбрал язык или игру
+                continue
             t = users.get(e.get("target_id"))
             rows.append({"id": e["id"], "at": ps.created(e["id"]).isoformat(), "who": e["user_id"], "do": do, "count": int(opt.get("count") or 1),
                          "target": e.get("target_id") if do != "server" else None, "name": name_of(t) if t else "", "reason": e.get("reason"),
@@ -942,7 +944,7 @@ class Panel:
             if bot and uid != self.me["id"]:
                 continue
             n = {k: sum(r["count"] for r in own if r["do"] == k) for k in ("ban", "kick", "mute", "delete", "role")}
-            people.append({"id": uid, "name": name_of(m["user"]), "avatar": m["user"].get("avatar"), "role": role, "me": uid == self.me["id"], "gone": bool(m.get("gone")),
+            people.append({"id": uid, "name": name_of(m["user"]), "avatar": m["user"].get("avatar"), "rank": role, "me": uid == self.me["id"], "gone": bool(m.get("gone")),
                            "owner": uid == self.guild["owner_id"], **n, "bare": sum(1 for r in own if r["do"] in PUNISH and not r["reason"]),
                            "last": own[0]["at"] if own else None, "wrote": None if bot else self.fresh(f"wrote{days}{uid}", 300, lambda u=uid: self._written(u, days) or 0)})
         people.sort(key=lambda p: (p["me"], not p["owner"], -(p["ban"] + p["kick"] + p["mute"] + p["delete"])))
