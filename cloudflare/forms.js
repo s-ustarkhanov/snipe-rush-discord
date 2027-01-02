@@ -69,10 +69,11 @@ const clean = s => String(s ?? "").trim().replace(/\n{3,}/g, "\n\n");
 // api: { ask, call(method, path, body), upload(path, body, files), place() }
 export async function interact(it, api, later) {
   if (it.type === 1) return { type: 1 };
-  const h = await api.place(), user = it.member?.user || it.user, id = String(it.data?.custom_id || "");
+  const user = it.member?.user || it.user, id = String(it.data?.custom_id || ""), early = id.split(":");
+  if (it.type === 3 && early[0] === "open" && FORMS[early[1]] && it.member) return form(early[1], early[2] === "ru" ? "ru" : "en", early.slice(3)); // сразу, пока Discord не устал ждать
+  const h = await api.place();
   if (!it.member || it.guild_id !== h.gid) return quiet("This only works on our server.");
   const [act, kind, lg, ...rest] = id.split(":"), lang = lg === "ru" ? "ru" : "en";
-  if (it.type === 3 && act === "open" && FORMS[kind]) return form(kind, lang, rest);
   if (it.type === 3 && act === "solved") {
     later(api.call("PATCH", `/channels/${it.channel_id}`, { archived: true }));
     return { type: 4, data: { content: SAY.closed[kind === "ru" ? "ru" : "en"](user.id), allowed_mentions: only } };

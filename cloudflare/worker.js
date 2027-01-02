@@ -1,6 +1,6 @@
 // Сервер пульта в Cloudflare: вход по коду, дорога к Discord с токеном бота и посты по расписанию минута в минуту.
 import { interact, raid, signed } from "./forms.js";
-import { room, sweep } from "./rooms.js";
+import { room, roomForm, sweep } from "./rooms.js";
 const API = "https://discord.com/api/v10";
 const UA = "DiscordBot (https://discord.com/developers/docs, 1.0) snipe-rush-panel";
 const DAY = 86400, WEEK = 7 * DAY;
@@ -29,10 +29,9 @@ const post = (env, path, body) => discord(env, "POST", path, JSON.stringify(body
 
 async function place(env) {
   if (!home) {
-    const me = (await ask(env, "/users/@me")).id;
-    const gid = (await ask(env, "/users/@me/guilds"))[0].id;
-    const all = await ask(env, `/guilds/${gid}/channels`), find = n => all.find(c => c.type === 0 && c.name.endsWith(n))?.id;
-    const data = find("bot-data"), g = await ask(env, `/guilds/${gid}`);
+    const [{ id: me }, [{ id: gid }]] = await Promise.all([ask(env, "/users/@me"), ask(env, "/users/@me/guilds")]);
+    const [all, g] = await Promise.all([ask(env, `/guilds/${gid}/channels`), ask(env, `/guilds/${gid}`)]), find = n => all.find(c => c.type === 0 && c.name.endsWith(n))?.id;
+    const data = find("bot-data");
     if (!data) throw new Error("no bot-data");
     home = { me, gid, data, owner: g.owner_id, joins: g.system_channel_id, log: find("automod-log"), staff: find("staff"),
       crew: g.roles.filter(r => !r.managed && r.id !== gid && BigInt(r.permissions) >> 13n & 1n).map(r => r.id) };
@@ -210,6 +209,7 @@ async function pressed(req, env, ctx, site) {
   const body = await req.text();
   if (body.length > 2e5 || !await signed(req, body, env.PUBLIC_KEY || PUBLIC_KEY).catch(() => false)) return new Response("bad signature", { status: 401 });
   const it = JSON.parse(body), api = hands(env, site), later = p => ctx.waitUntil(Promise.resolve(p).catch(e => console.error(String(e.message))));
+  if (it.data?.custom_id?.startsWith("room:new:")) return json(roomForm(it.data.custom_id.endsWith("ru") ? "ru" : "en")); // анкету открываем сразу: Discord ждёт три секунды
   if (it.type !== 1 && String(it.data?.custom_id).startsWith("room:") && it.member) {
     const h = await place(env);
     if (it.guild_id === h.gid) return json(await room(it, api, later, h, it.member.user.id));
