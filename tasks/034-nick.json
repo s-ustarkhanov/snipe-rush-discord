@@ -1,0 +1,1 @@
+{"steps":[{"do":"setup"},{"do":"api","method":"GET","path":"/channels/{#nick}/messages?limit=5"},{"do":"api","method":"GET","path":"/channels/{#clips.en}"},{"do":"api","method":"GET","path":"/channels/{#clips.ru}"},{"do":"api","method":"GET","path":"/channels/{#entries.ru}"},{"do":"api","method":"GET","path":"/channels/{#entries.en}"}]}
