@@ -7,7 +7,7 @@ image: clip-week.jpg
 **Смотреть:** {clip}
 **Приз:** {prize}
 
-Чтобы получить приз, напиши свой ник в Roblox в {#nick}, если его не было под клипом.
+Чтобы получить приз, укажи свой ник в Roblox в {#nick}, если ещё не указан.
 Хочешь быть следующим? Выкладывай клипы в {#clips} и ставь реакции чужим.
 === EN: 🎬 Clip of the week
 The best moment of the week belongs to {author}!
@@ -15,5 +15,5 @@ The best moment of the week belongs to {author}!
 **Watch it:** {clip}
 **Prize:** {prize_en}
 
-To get the prize, send your Roblox username in {#nick} if it wasn't under the clip.
+To get the prize, add your Roblox username in {#nick} if you haven't yet.
 Want to be next? Post your clips in {#clips} and react to others.

@@ -704,7 +704,7 @@ class Panel:
         q = str(a.get("q", "")).strip()[:100]
         if q:
             rows = self.api.get(f"/guilds/{self.gid}/members/search?limit=50&query={urllib.parse.quote(q)}")
-            return {"people": [self._member(m) for m in rows], "list": True}
+            return {"people": self._named(rows), "list": True}
         try:
             rows = self.api.get(f"/guilds/{self.gid}/members?limit=200")
         except da.ApiError as e:
@@ -712,7 +712,29 @@ class Panel:
                 return {"people": [], "list": False}   # выключен Server Members Intent
             raise
         rows.sort(key=lambda m: m.get("joined_at") or "", reverse=True)
-        return {"people": [self._member(m) for m in rows], "list": True}
+        return {"people": self._named(rows), "list": True}
+
+    def _named(self, rows):
+        """Люди вместе с ником в Roblox, если он известен."""
+        known = store.read(self.gid).get("nicks", {})
+        prints = self.api.fingerprints([m["user"]["id"] for m in rows]) if known else []
+        return [dict(self._member(m), nick=known.get(k)) for m, k in zip(rows, prints or [None] * len(rows))]
+
+    def do_nick(self, a):
+        """Записать ник в Roblox за человека."""
+        self.need()
+        uid, nick = sid(a.get("id")), str(a.get("nick", "")).strip().lstrip("@")
+        found = nicks.roblox_user(nick) if re.fullmatch(r"\w{3,20}", nick, re.A) else None
+        if not found:
+            raise Problem("В Roblox нет такого ника, проверь буквы.")
+        with self.shared():
+            p = self.posts()
+            k = levels.key(p, uid)
+            p.state.setdefault("nicks", {})[k] = found
+            for row in p.state.get("owed", {}).pop(k, []):
+                nicks._say(p, row, found)
+            p.b.save()
+        return self.do_person(a)
 
     def do_people_on(self, a):
         """Разрешить боту видеть список участников: этого просит сам человек кнопкой."""
@@ -728,7 +750,7 @@ class Panel:
         try:
             m = self._member(self.api.get(f"/guilds/{self.gid}/members/{uid}"))
             n = store.read(self.gid).get("nicks", {}).get(self.api.fingerprint(uid))
-            return {"person": dict(m, nick=n and n["name"])}
+            return {"person": dict(m, nick=n and n["name"], roblox=n and n["id"])}
         except da.ApiError as e:
             if e.status != 404:
                 raise

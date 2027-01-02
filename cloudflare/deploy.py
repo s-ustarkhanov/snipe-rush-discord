@@ -70,6 +70,11 @@ def look(url: str):
             break
         time.sleep(10)
     print(f"::notice title=Проверка::попытка {n + 1}: страница {got}, вход {ask('/auth/me', method='POST')}, Python {ask('/py/pyodide.asm.wasm')}, код {ask('/bot.zip')}")
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url + "/health", headers={"User-Agent": "deploy-check"}), timeout=20) as r:
+            print("::notice title=Roblox::" + json.loads(r.read())["roblox"])
+    except OSError as e:
+        print("::notice title=Roblox::проверка не прошла: " + str(e)[:80])
 
 
 if __name__ == "__main__":

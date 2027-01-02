@@ -7,10 +7,10 @@ jump: nick about language
 
 **Сменить язык или взять оба:** <id:customize>
 
-**Напиши свой ник в Roblox:** {#nick}
+**Укажи свой ник в Roblox:** {#nick}
 Одним словом, без @. На него приходят награды в игре.
 === EN: 👋 Welcome to {game}!
 A Roblox sniper shooter where one shot decides everything.
 
-**Send your Roblox username:** {#nick}
+**Add your Roblox username:** {#nick}
 That's where in-game rewards go.

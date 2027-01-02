@@ -13,8 +13,8 @@ from posts import Posts, utcnow
 OK, NO = "%E2%9C%85", "%E2%9D%93"   # ✅ и ❓
 MISS = {"en": "I can't find that Roblox username. Send just the username, without @ or other words.",
         "ru": "Не нашёл такой ник в Roblox. Напиши только ник, без @ и других слов."}
-ASK = {"en": "send your Roblox username here, one word: that's where rewards go.",
-       "ru": "напиши сюда свой ник в Roblox, одним словом: на него приходят награды."}
+ASK = {"en": "press the button and add your Roblox username: that's where rewards go.",
+       "ru": "нажми кнопку и укажи свой ник в Roblox: на него приходят награды."}
 
 
 def _lang(p: Posts, uid: str) -> str:
@@ -84,8 +84,39 @@ def owe(p: Posts, uid: str, prize: str, why: str) -> bool:
     return bool(nick)
 
 
+def button(lang: str) -> list:
+    """Та же кнопка, что в карточке канала: на неё отвечает сайт, cloudflare/nicks.js."""
+    return [{"type": 1, "components": [{"type": 2, "style": 3, "custom_id": f"nick:open:{lang}", "emoji": {"name": "🏷️"},
+                                        "label": "Указать ник в Roblox" if lang == "ru" else "Add my Roblox username"}]}]
+
+
+def collect(p: Posts) -> int:
+    """Забирает ники, которые игроки указали кнопкой: они лежат в ветке «ники» внутри bot-data."""
+    data, n = p.state["channels"].get("bot-data"), 0
+    if not data:
+        return 0
+    room = next((t["id"] for t in p.api.get(f"/guilds/{p.b.gid}/threads/active")["threads"]
+                 if t.get("parent_id") == data and t["name"] == "ники"), None)
+    while room:
+        page = p.api.get(f"/channels/{room}/messages?limit=100&after={p.state.get('nick_note', '0')}")
+        for m in sorted(page, key=lambda m: int(m["id"])):
+            g = re.fullmatch(r"NICK (\{.*\})", m.get("content", "")) if m["author"].get("bot") else None
+            if g:
+                x = json.loads(g[1])
+                p.state["nicks"][x["k"]], n = {"id": x["id"], "name": x["name"]}, n + 1
+                for row in p.state.get("owed", {}).pop(x["k"], []):
+                    _say(p, row, x)
+            p.state["nick_note"] = m["id"]
+        if page:
+            p.b.save()
+        if len(page) < 100:
+            break
+    return n
+
+
 def run(p: Posts, now=None) -> int:
-    nicks, n, cid = p.state.setdefault("nicks", {}), 0, p.state["channels"].get("nick")
+    nicks, cid = p.state.setdefault("nicks", {}), p.state["channels"].get("nick")
+    n = collect(p)
     if cid not in p.b.live:
         return 0
     page = p.api.get(f"/channels/{cid}/messages?limit=100&after={p.state.get('nick_seen', '0')}")
@@ -112,7 +143,7 @@ def run(p: Posts, now=None) -> int:
             else:
                 p.api.post(f"/channels/{cid}/messages", {
                     "content": MISS[_lang(p, m["author"]["id"])], "message_reference": {"message_id": m["id"], "fail_if_not_exists": False},
-                    "allowed_mentions": {"parse": [], "replied_user": True}})
+                    "components": button(_lang(p, m["author"]["id"])), "allowed_mentions": {"parse": [], "replied_user": True}})
         p.state["nick_seen"] = m["id"]
         p.b.save()
     remind(p, cid, now or utcnow())
@@ -137,5 +168,5 @@ def remind(p: Posts, cid: str, now):
             for u in late[:50]:
                 by.setdefault(_lang(p, u), []).append(u)
             for lang, users in by.items():
-                p.api.post(f"/channels/{cid}/messages", {"content": " ".join(f"<@{u}>" for u in users) + " " + ASK[lang],
+                p.api.post(f"/channels/{cid}/messages", {"content": " ".join(f"<@{u}>" for u in users) + " " + ASK[lang], "components": button(lang),
                                                          "allowed_mentions": {"users": users}})

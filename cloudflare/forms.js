@@ -1,3 +1,4 @@
+import { askNick, book, keep, needNick } from "./nicks.js";
 // Кнопки и анкеты в Discord: заявки в команду, жалобы. Ответ на кнопку приходит сюда сразу, бот при этом не нужен.
 const ACCENT = { mod: 0x4cc38a, helper: 0x5bc8ff, creator: 0xe05cb0, report: 0xff6b6b };
 const ICON = { mod: "🛡️", helper: "🤝", creator: "🎥", report: "🛟", staff: "⚠️" };
@@ -94,8 +95,8 @@ export async function interact(it, api, later) {
     const a = answers(it.data);
     if (kind === "mod" && a.age !== "yes") return quiet(SAY.young[lang]());   // ответ никуда не записывается
     if (kind === "creator" && !/^https:\/\/[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(clean(a.link))) return quiet(SAY.link[lang]());
-    later(accept(it, api, h, user, kind, lang, a, rest).catch(() => SAY.fail[lang]()).then(text =>
-      api.call("PATCH", `/webhooks/${it.application_id}/${it.token}/messages/@original`, { content: text, allowed_mentions: only })));
+    later(accept(it, api, h, user, kind, lang, a, rest).catch(() => SAY.fail[lang]()).then(x =>
+      api.call("PATCH", `/webhooks/${it.application_id}/${it.token}/messages/@original`, { ...(x.content ? x : { content: x }), allowed_mentions: only })));
     return { type: 5, data: { flags: 64 } };
   }
   return quiet(SAY.fail[lang]());
@@ -116,6 +117,13 @@ async function accept(it, api, h, user, kind, lang, a, rest) {
     const v = [].concat(a[x.id])[0], m = x.menu?.find(m => m[0] === v);
     return `**${x.t[lang]}**\n${m ? m[lang === "ru" ? 3 : 2] : clean(v)}`;
   });
+  // Ник в Roblox: из анкеты, иначе тот, что бот уже знает. Не нашли: попросим кнопкой.
+  let known = null;
+  try {
+    const u = a.nick && await api.roblox(clean(a.nick));
+    if (u) { await keep(api, h, user.id, u); known = u.name; } else known = (await book(api, h)).name(await api.print(user.id));
+  } catch { /* Roblox или память не ответили: анкета важнее */ }
+  if (known && !a.nick) show.push(`**${lang === "ru" ? "Ник в Roblox" : "Roblox username"}**\n${known}`);
   const body = { content: SAY[report ? "hiReport" : "hiApply"][lang](user.id), allowed_mentions: { users: [user.id] },
     embeds: [{ description: show.join("\n\n").slice(0, 4000), color: ACCENT[kind] }],
     ...(report && { components: [{ type: 1, components: [{ type: 2, style: 2, label: SAY.solved[lang], emoji: { name: "✅" }, custom_id: "solved:" + lang }] }] }) };
@@ -127,7 +135,7 @@ async function accept(it, api, h, user, kind, lang, a, rest) {
     if (!sent) await api.call("POST", `/channels/${t.id}/messages`, { content: SAY.big[lang](), allowed_mentions: only });
   }
   await api.tell({ name, word: `${icon} ${word}`, lang, thread: t.id, secret: !report || staff }).catch(() => {});
-  return SAY.done[lang](t.id);
+  return known || staff ? SAY.done[lang](t.id) : { content: SAY.done[lang](t.id) + "\n\n" + needNick(lang), components: [askNick(lang)] };
 }
 
 // ---------------------------------------------------------------- набег: много новых аккаунтов разом

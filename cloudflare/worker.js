@@ -1,5 +1,6 @@
 // Сервер пульта в Cloudflare: вход по коду, дорога к Discord с токеном бота и посты по расписанию минута в минуту.
 import { interact, raid, signed } from "./forms.js";
+import { nick, nickForm, nudge, look } from "./nicks.js";
 import { room, sweep } from "./rooms.js";
 const API = "https://discord.com/api/v10";
 const UA = "DiscordBot (https://discord.com/developers/docs, 1.0) snipe-rush-panel";
@@ -34,7 +35,7 @@ async function place(env) {
     const data = find("bot-data");
     if (!data) throw new Error("no bot-data");
     home = { at: Date.now(), me, gid, data, owner: g.owner_id, joins: g.system_channel_id, log: find("automod-log"), crew: { ru: find("чат-команды"), en: find("team-chat") }, boosts: { ru: find("бусты"), en: find("boosts") },
-      booster: g.roles.find(r => r.tags && "premium_subscriber" in r.tags)?.id, colors: g.roles.filter(r => r.name.startsWith("🎨 ")).map(r => r.id), lounge: find("booster-lounge"),
+      booster: g.roles.find(r => r.tags && "premium_subscriber" in r.tags)?.id, colors: g.roles.filter(r => r.name.startsWith("🎨 ")).map(r => r.id), lounge: find("booster-lounge"), nick: find("roblox-nick"), clips: { ru: find("клипы"), en: find("clips") }, entries: { ru: all.find(c => c.type === 15 && c.name.endsWith("работы"))?.id, en: all.find(c => c.type === 15 && c.name.endsWith("entries"))?.id },
       power: g.roles.filter(r => !r.managed && r.id !== gid && BigInt(r.permissions) >> 13n & 1n).map(r => r.id) };
   }
   return home;
@@ -120,9 +121,9 @@ async function batch(req, env) {
 }
 async function prints(req, env) {
   const { ids } = await req.json();
-  return json(await Promise.all(ids.slice(0, 200).map(async id =>
-    hex(await crypto.subtle.digest("SHA-256", te.encode(env.DISCORD_TOKEN + id))).slice(0, 16))));
+  return json(await Promise.all(ids.slice(0, 200).map(id => mark(env, id))));
 }
+const mark = async (env, id) => hex(await crypto.subtle.digest("SHA-256", te.encode(env.DISCORD_TOKEN + id))).slice(0, 16);
 async function robloxUser(req, env) {
   const { name } = await req.json();
   const r = await fetch((env.ROBLOX_API || "https://users.roblox.com") + "/v1/usernames/users", { method: "POST",
@@ -191,6 +192,7 @@ async function publishDue(env, now = Date.now() / 1000) {
 // ---------------------------------------------------------------- кнопки Discord, комнаты и защита
 
 const PUBLIC_KEY = "2483f4127d719ded756bf5e961f4b14919ee4df8d2c1f63702111d0a5be487d3"; // открытый ключ бота: им проверяем, что пишет сам Discord
+let health;
 function hands(env, site) {
   let channels;
   const call = async (method, path, body, soft) => {
@@ -210,6 +212,9 @@ function hands(env, site) {
       return (await discord(env, "POST", path, f)).ok;
     },
     painted: (id, color) => paint(env, { [id]: color }),
+    roblox: name => look(env, name),
+    print: id => mark(env, id),
+    memory: async () => { const m = (await own(env, await place(env))).find(m => m.content.startsWith("STATE")); return m ? (await fetch(m.attachments[0].url)).json() : {}; },
     tell: async ({ name, word, lang, thread, secret }) => {
       const h = await place(env), text = `**${name}**\nhttps://discord.com/channels/${h.gid}/${thread}`;
       await alarm(env, `📬 Новое обращение: ${text}\nОтветить можно на сайте: ${site}`);
@@ -229,6 +234,11 @@ async function pressed(req, env, ctx, site) {
   if (it.type !== 1 && String(it.data?.custom_id).startsWith("room:") && it.member) {
     const h = await place(env);
     if (it.guild_id === h.gid) return json(await room(it, api, later, h, it.member.user.id));
+  }
+  if (String(it.data?.custom_id).startsWith("nick:") && it.member) {
+    if (it.data.custom_id.startsWith("nick:open:")) return json(nickForm(it.data.custom_id.endsWith("ru") || it.locale === "ru" ? "ru" : "en")); // анкету открываем сразу: Discord ждёт три секунды
+    const h = await place(env);
+    if (it.guild_id === h.gid) return json(nick(it, api, later, h));
   }
   return json(await interact(it, api, later));
 }
@@ -306,6 +316,10 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url), p = url.pathname;
     try {
+      if (p === "/health") { // достаёт ли сайт до Roblox: проверяем на аккаунте самого Roblox, не чаще раза в минуту
+        if (!health || Date.now() - health.at > 6e4) health = { at: Date.now(), roblox: await look(env, "Roblox").then(u => u ? u.face ? "ник и аватар" : "ник без аватара" : "не найден", e => String(e.message).slice(0, 60)) };
+        return json({ roblox: health.roblox });
+      }
       if (p === "/interactions") return req.method === "POST" ? await pressed(req, env, ctx, url.origin) : new Response("no", { status: 405 });
       if (p.startsWith("/auth/") || p.startsWith("/d/") || ["/batch", "/first", "/print", "/roblox/user"].includes(p)) {
         // Чужой сайт не сможет нажимать кнопки за владельца.
@@ -329,7 +343,7 @@ export default {
     }
   },
   async scheduled(event, env, ctx) {
-    for (const job of [publishDue(env), guard(env), place(env).then(h => sweep(hands(env, ""), h)), ...(new Date().getUTCMinutes() === 7 ? [fade(env)] : [])])
+    for (const job of [publishDue(env), guard(env), place(env).then(h => sweep(hands(env, ""), h)), place(env).then(h => nudge(hands(env, ""), h)), ...(new Date().getUTCMinutes() === 7 ? [fade(env)] : [])])
       ctx.waitUntil(job.catch(e => { home = null; console.error(String(e.message)); }));
   },
 };

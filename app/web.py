@@ -35,12 +35,16 @@ class WebApi(da.Api):
             self._ready = {p: r["body"] for p, r in zip(paths, json.loads(raw)) if r["status"] == 200}
 
     def fingerprint(self, uid: str) -> str:
-        if uid not in self._prints:
-            status, raw, _ = _ask("POST", "/print", {"Content-Type": "application/json"}, json.dumps({"ids": [uid]}).encode())
+        return self.fingerprints([uid])[0]
+
+    def fingerprints(self, ids: list) -> list:
+        new = [x for x in ids if x not in self._prints]
+        for i in range(0, len(new), 200):
+            status, raw, _ = _ask("POST", "/print", {"Content-Type": "application/json"}, json.dumps({"ids": new[i:i + 200]}).encode())
             if status != 200:
                 raise da.Unclear()
-            self._prints[uid] = json.loads(raw)[0]
-        return self._prints[uid]
+            self._prints.update(zip(new[i:i + 200], json.loads(raw)))
+        return [self._prints[x] for x in ids]
 
     def call(self, method, path, body=None, reason=None):
         if method == "GET" and path in self._ready:

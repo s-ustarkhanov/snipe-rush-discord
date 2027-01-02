@@ -7,7 +7,7 @@ import urllib.parse
 
 from content import Doc, TextError
 from discord_api import ApiError
-from nicks import find, owe
+from nicks import button, find, owe
 from posts import Posts, created, utcnow
 
 WEEK = dt.timedelta(days=7)
@@ -80,6 +80,8 @@ def reward(p: Posts, r: dict, prize: str, prize_en: str) -> tuple:
         msg = p.texts.message(doc, p.state, None, {"author": (f"<@{r['user']}>", r["name"]), "prize": prize,
                                                    "prize_en": prize_en, "clip": p.url(r["channel"], r)}, lang)
         msg["content"] = (msg.get("content", "") + f" <@{r['user']}>").strip()
+        if not find(p, r["user"], r.get("text", "")):
+            msg["components"] = msg.get("components", []) + button(lang)
         msg["allowed_mentions"] = dict(roles=msg["allowed_mentions"].get("roles", []), users=[r["user"]])
         urls.append(p.url(cid, p.b.send(cid, msg, salt=r["id"])))
     find(p, r["user"], r.get("text", ""))

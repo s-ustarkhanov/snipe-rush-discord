@@ -164,6 +164,9 @@ class Api:
         """Необратимый отпечаток человека: без токена по нему не узнать, чей он."""
         return hashlib.sha256((self._token + uid).encode()).hexdigest()[:16]
 
+    def fingerprints(self, ids: list) -> list:
+        return [self.fingerprint(x) for x in ids]
+
     def get(self, path):
         return self.call("GET", path)
 

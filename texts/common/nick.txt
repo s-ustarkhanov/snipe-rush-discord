@@ -1,9 +1,10 @@
 color: 7DE3FF
+forms: nick
 === RU: 🏷️ Твой ник в Roblox
-Напиши сюда свой **ник в Roblox**, одним словом и без @. Бот поставит ✅, и если мы решим тебя наградить, награда придёт в игре на этот ник.
+Нажми кнопку и впиши свой **ник в Roblox**. Бот найдёт тебя и покажет аватар, останется нажать «Да, это я». Если мы решим тебя наградить, награда придёт в игре на этот ник.
 
-Сменился ник? Просто напиши новый. Пароль и код из почты никому не нужны: кто их просит, тот обманщик.
+Сменился ник? Нажми ещё раз. Пароль и код из почты никому не нужны: кто их просит, тот обманщик.
 === EN: 🏷️ Your Roblox username
-Send your **Roblox username** here, one word, no @. The bot adds ✅, and if we decide to reward you, it goes to that account in the game.
+Press the button and type your **Roblox username**. The bot finds you and shows your avatar, then you press "Yes, that's me". If we decide to reward you, it goes to that account in the game.
 
-Changed your name? Just send the new one. Nobody needs your password or email code: anyone asking for them is a scammer.
+Changed your name? Press it again. Nobody needs your password or email code: anyone asking for them is a scammer.

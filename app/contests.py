@@ -8,7 +8,8 @@ import urllib.parse
 
 from content import Doc, TextError
 from discord_api import ApiError
-from nicks import owe
+from nicks import button, owe
+from levels import key
 from posts import Posts, created, utcnow
 
 VOTE, JOIN = "👍", "🎉"
@@ -145,6 +146,8 @@ def finish(p: Posts, c: dict, winners: list) -> tuple:
             "prize": c["prize"], "prize_en": c["prize_en"]}, x["lang"])
         msg["content"] = (msg.get("content", "") + " " + " ".join(f"<@{i}>" for i in ids)).strip()
         msg["allowed_mentions"] = dict(roles=msg["allowed_mentions"].get("roles", []), users=ids)
+        if any(key(p, i) not in p.state.get("nicks", {}) for i in ids):
+            msg["components"] = msg.get("components", []) + button(x["lang"])
         urls.append(p.url(x["channel"], p.b.send(x["channel"], msg, salt=x["post"])))
     c["done"] = True
     p.b.save()

@@ -8,7 +8,7 @@ art: Рисунки, мемы, монтаж · Art, memes, edits
 about: Как играть, режимы, частые вопросы · How to play, modes, FAQ
 chat: Общение на русском ‖ Chat in English
 clips: Чистый клип без музыки и монтажа. Подпиши: Ник: ТвойНик ‖ Pure clips only: no music, no editing. Add: Nick: YourName
-nick: Твой ник в Roblox, одним словом · Your Roblox username, one word
+nick: Нажми кнопку и укажи ник в Roblox · Press the button to add your Roblox username
 prizes: Кому и какой приз выдать в игре. Пишет бот
 help: Жалобы, баны, покупки: нажми кнопку ниже · Reports, bans, purchases: press the button below
 team: Модераторы, хелперы, контент-мейкеры и стримеры · Moderators, helpers, creators and streamers

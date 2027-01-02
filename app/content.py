@@ -297,7 +297,7 @@ class Texts:
                 # Жалобу на команду бот кладёт в канал набора: там её видит только владелец.
                 tail = f":{state.get('channels', {}).get(f'team.{lg}', '')}" if key == "report" else ""
                 row.append({"type": 2, "style": style, "label": ru if lg == "ru" else en, "emoji": {"name": emoji},
-                            "custom_id": f"room:new:{lg}" if key == "room" else f"open:{key}:{lg}{tail}"})
+                            "custom_id": f"room:new:{lg}" if key == "room" else f"nick:open:{lg}" if key == "nick" else f"open:{key}:{lg}{tail}"})
             msg["components"] = [{"type": 1, "components": row}] + msg.get("components", [])
         return as_card(msg, self.jumps(doc, state, lang))
 
@@ -353,7 +353,7 @@ JUMP = {"news": ("📢", "Новости", "News"), "updates": ("🛠️", "Об
         "rooms": ("🚪", "Создать комнату", "Create a room"), "boosts": ("💜", "Бусты", "Boosts"), "links": ("🔗", "Ссылки", "Links")}
 # Кнопки, на которые отвечает сам бот: строка forms: mod helper. Анкеты лежат в cloudflare/forms.js и rooms.js.
 FORMS = {"mod": (1, "🛡️", "Модератор", "Moderator"), "helper": (1, "🤝", "Хелпер", "Helper"), "creator": (1, "🎥", "Контент-мейкер или стример", "Creator or streamer"),
-         "report": (4, "🛟", "Написать обращение", "Send a report"), "room": (3, "🚪", "Создать комнату", "Create a room")}
+         "report": (4, "🛟", "Написать обращение", "Send a report"), "room": (3, "🚪", "Создать комнату", "Create a room"), "nick": (3, "🏷️", "Указать ник", "Add my username")}
 HEAD = re.compile(r"^((?:[^\w\s*]+ )?)\*\*([^*\n.]+?):?\*\*$")   # строка целиком жирная: это заголовок раздела
 
 
