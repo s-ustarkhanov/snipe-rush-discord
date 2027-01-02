@@ -1,0 +1,1 @@
+{"steps":[{"do":"api","method":"GET","path":"/guilds/1586224927860719748/roles"},{"do":"api","method":"GET","path":"/applications/@me"}]}
