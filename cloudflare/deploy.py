@@ -4,6 +4,7 @@ import os
 import secrets
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -47,7 +48,28 @@ def main():
     wrangler = ["npx", "--yes", "wrangler@4.177.0"]
     subprocess.run([*wrangler, "deploy"], cwd=HERE, check=True)
     subprocess.run([*wrangler, "secret", "put", "DISCORD_TOKEN"], cwd=HERE, check=True, input=os.environ["DISCORD_TOKEN"], text=True)
-    print(f"::notice title=Сайт открыт::https://{NAME}.{sub}.workers.dev")
+    url = f"https://{NAME}.{sub}.workers.dev"
+    print(f"::notice title=Сайт открыт::{url}")
+    look(url)
+
+
+def look(url: str):
+    """Новому адресу нужно несколько минут, пока выпустят сертификат. Ждём и смотрим, что сайт отвечает."""
+    def ask(path, **k):
+        req = urllib.request.Request(url + path, headers={"X-Panel": "1", "User-Agent": "snipe-rush-check"}, **k)
+        try:
+            with urllib.request.urlopen(req, timeout=15) as r:
+                return r.status
+        except urllib.error.HTTPError as e:
+            return e.code
+        except OSError as e:
+            return str(e)[:80]
+    for n in range(24):
+        got = ask("/")
+        if got == 200:
+            break
+        time.sleep(10)
+    print(f"::notice title=Проверка::попытка {n + 1}: страница {got}, вход {ask('/auth/me', method='POST')}, Python {ask('/py/pyodide.asm.wasm')}, код {ask('/bot.zip')}")
 
 
 if __name__ == "__main__":
