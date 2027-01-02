@@ -6,6 +6,7 @@ const T = {
   hint: { en: "Just the username. Never send a password or a code.", ru: "Только ник. Пароль и код не пиши никому." },
   none: { en: n => `I can't find **${n}** on Roblox. Check the spelling and try again. You need the username, not the display name.`, ru: n => `Не нашёл в Roblox ник **${n}**. Проверь буквы. Нужен именно ник с @ из профиля, а не имя над ним.` },
   down: { en: () => "Roblox isn't answering right now. Please try again in a minute.", ru: () => "Roblox сейчас не отвечает. Попробуй ещё раз через минуту." },
+  wait: { en: n => `Roblox is busy right now. I'll check **${n}** myself within 10 minutes and save it, you don't need to do anything.`, ru: n => `Roblox сейчас занят. Я проверю **${n}** без тебя в течение 10 минут и запомню, ничего делать не нужно.` },
   you: { en: "Is this you?", ru: "Это ты?" },
   yes: { en: "Yes, that's me", ru: "Да, это я" }, no: { en: "No, another one", ru: "Нет, другой" },
   saved: { en: n => `✅ Saved: **${n}**. Rewards will go to this account. New username? Just press the button again.`, ru: n => `✅ Запомнил: **${n}**. Награды придут на этот аккаунт. Сменишь ник, просто нажми кнопку ещё раз.` },
@@ -25,15 +26,23 @@ export const needNick = lang => T.need[lang];
 export const nickForm = lang => ({ type: 9, data: { title: T.title[lang], custom_id: "nick:ask:" + lang, components: [{ type: 18, label: T.title[lang], description: T.hint[lang],
   component: { type: 4, custom_id: "nick", style: 1, min_length: 3, max_length: 21, required: true, placeholder: "Builderman" } }] } });
 
+/** Запрос к Roblox. Адреса Cloudflare у многих сайтов общие, и Roblox иногда отвечает «слишком часто»: пробуем ещё. */
+export async function calm(url, o = {}) {
+  for (let i = 0; ; i++) {
+    const r = await fetch(url, { ...o, signal: AbortSignal.timeout(6000) }).catch(e => ({ ok: false, status: e.name }));
+    if (r.ok || i === 3) return r;
+    await new Promise(ok => setTimeout(ok, url.startsWith("http://127.") ? 5 : [700, 2000, 4500][i]));
+  }
+}
 /** Найти человека в Roblox: {id, name, show, face}, null, если такого нет. Roblox не ответил: ошибка. */
 export async function look(env, name) {
   name = String(name ?? "").trim().replace(/^@/, "");
   if (!/^\w{3,20}$/.test(name)) return null;
-  const r = await fetch((env.ROBLOX_API || "https://users.roblox.com") + "/v1/usernames/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ usernames: [name], excludeBannedUsers: true }), signal: AbortSignal.timeout(6000) });
+  const r = await calm((env.ROBLOX_API || "https://users.roblox.com") + "/v1/usernames/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ usernames: [name], excludeBannedUsers: true }) });
   if (!r.ok) throw new Error("roblox " + r.status);
   const u = (await r.json()).data[0];
   if (!u) return null;
-  const face = await fetch((env.ROBLOX_API || "https://thumbnails.roblox.com") + `/v1/users/avatar-headshot?userIds=${u.id}&size=150x150&format=Png&isCircular=false`, { signal: AbortSignal.timeout(4000) })
+  const face = await calm((env.ROBLOX_API || "https://thumbnails.roblox.com") + `/v1/users/avatar-headshot?userIds=${u.id}&size=150x150&format=Png&isCircular=false`)
     .then(r => r.json()).then(x => x.data[0].imageUrl).catch(() => null);
   return { id: u.id, name: u.name, show: u.displayName, face: /^https:\/\/[\w.-]+\.rbxcdn\.com\//.test(face || "") ? face : null };
 }
@@ -74,7 +83,13 @@ export function nick(it, api, later, h) {
   if (act === "ask" && it.type === 5) {
     const typed = String((it.data.components?.[0]?.component || {}).value || "").trim().slice(0, 21).replace(/[^\w@ а-яё-]/gi, "");
     later((async () => {
-      const u = await api.roblox(typed);
+      let u;
+      try { u = await api.roblox(typed); } catch (e) { // отложим: бот проверит ник со своей стороны
+        console.error(String(e.message)); const n = typed.replace(/^@/, "");
+        if (!/^\w{3,20}$/.test(n)) throw e;
+        await write(api, h, "TRY", { k: await api.print(user), u: user, name: n, lang });
+        return edit({ content: T.wait[lang](n) });
+      }
       if (!u) return edit({ content: T.none[lang](typed.replace(/^@/, "") || "?"), components: [askNick(lang)] });
       return edit({ embeds: [{ title: T.you[lang], description: `**${u.show}**\n@${u.name}`, url: `https://www.roblox.com/users/${u.id}/profile`, color: 0x7de3ff, ...(u.face && { thumbnail: { url: u.face } }) }],
         components: [{ type: 1, components: [{ type: 2, style: 3, label: T.yes[lang], emoji: { name: "✅" }, custom_id: `nick:yes:${lang}:${u.id}:${u.name}` }, { type: 2, style: 2, label: T.no[lang], custom_id: "nick:open:" + lang }] }] });

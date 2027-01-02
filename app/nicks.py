@@ -122,6 +122,24 @@ def collect(p: Posts) -> int:
                 x = json.loads(g[1])
                 take(p, x["k"], x)
                 n += 1
+            t = re.fullmatch(r"TRY (\{.*\})", m.get("content", "")) if m["author"].get("bot") else None
+            if t:   # Roblox не ответил сайту: проверяем отсюда
+                x = json.loads(t[1])
+                try:
+                    nick = roblox_user(x["name"])
+                except (OSError, ValueError, KeyError):
+                    p.b.save()
+                    return n   # и нам не ответил: вернёмся к записи в следующий раз
+                mine = bool(nick) and holder(p, nick) in (None, x["k"])
+                if mine:
+                    take(p, x["k"], nick)
+                    n += 1
+                lang = "ru" if x.get("lang") == "ru" else "en"
+                text = {"ru": "запомнил твой ник: ", "en": "saved your username: "}[lang] + f"**{nick['name']}** ✅" if mine else (TAKEN if nick else MISS)[lang]
+                cid = p.state["channels"].get("nick")
+                if cid in p.b.live:
+                    p.api.post(f"/channels/{cid}/messages", {"content": f"<@{x['u']}> {text}", "allowed_mentions": {"users": [x["u"]]},
+                                                             **({} if mine else {"components": button(lang)})})
             p.state["nick_note"] = m["id"]
         if page:
             p.b.save()

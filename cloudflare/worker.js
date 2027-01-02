@@ -1,6 +1,6 @@
 // Сервер пульта в Cloudflare: вход по коду, дорога к Discord с токеном бота и посты по расписанию минута в минуту.
 import { interact, raid, signed } from "./forms.js";
-import { nick, nickForm, nudge, look } from "./nicks.js";
+import { nick, nickForm, nudge, look, calm } from "./nicks.js";
 import { room, sweep } from "./rooms.js";
 const API = "https://discord.com/api/v10";
 const UA = "DiscordBot (https://discord.com/developers/docs, 1.0) snipe-rush-panel";
@@ -126,7 +126,7 @@ async function prints(req, env) {
 const mark = async (env, id) => hex(await crypto.subtle.digest("SHA-256", te.encode(env.DISCORD_TOKEN + id))).slice(0, 16);
 async function robloxUser(req, env) {
   const { name } = await req.json();
-  const r = await fetch((env.ROBLOX_API || "https://users.roblox.com") + "/v1/usernames/users", { method: "POST",
+  const r = await calm((env.ROBLOX_API || "https://users.roblox.com") + "/v1/usernames/users", { method: "POST",
     headers: { "Content-Type": "application/json" }, body: JSON.stringify({ usernames: [String(name)], excludeBannedUsers: true }) });
   if (!r.ok) return json({ error: "roblox" }, 502);
   const u = (await r.json()).data[0];
@@ -214,7 +214,7 @@ function hands(env, site) {
     painted: (id, color) => paint(env, { [id]: color }),
     roblox: name => look(env, name),
     wears: async id => { // отпечаток аватара: что надето и какого цвета
-      const r = await fetch((env.ROBLOX_API || "https://avatar.roblox.com") + `/v1/users/${id}/avatar`, { signal: AbortSignal.timeout(6000) });
+      const r = await calm((env.ROBLOX_API || "https://avatar.roblox.com") + `/v1/users/${id}/avatar`);
       if (!r.ok) throw new Error("avatar " + r.status);
       const a = await r.json();
       if (!Array.isArray(a.assets)) throw new Error("avatar empty");
