@@ -14,8 +14,8 @@ REASON = "Server setup script"
 
 BIT = {n: 1 << b for n, b in dict(
     CREATE_INSTANT_INVITE=0, KICK_MEMBERS=1, BAN_MEMBERS=2, ADMINISTRATOR=3, MANAGE_CHANNELS=4, MANAGE_GUILD=5,
-    ADD_REACTIONS=6, VIEW_AUDIT_LOG=7, VIEW_CHANNEL=10, SEND_MESSAGES=11, SEND_TTS_MESSAGES=12, MANAGE_MESSAGES=13,
-    EMBED_LINKS=14, ATTACH_FILES=15, READ_MESSAGE_HISTORY=16, MENTION_EVERYONE=17, MANAGE_NICKNAMES=27,
+    ADD_REACTIONS=6, VIEW_AUDIT_LOG=7, STREAM=9, VIEW_CHANNEL=10, SEND_MESSAGES=11, SEND_TTS_MESSAGES=12, MANAGE_MESSAGES=13,
+    EMBED_LINKS=14, ATTACH_FILES=15, READ_MESSAGE_HISTORY=16, MENTION_EVERYONE=17, MUTE_MEMBERS=22, MOVE_MEMBERS=24, MANAGE_NICKNAMES=27,
     MANAGE_ROLES=28, MANAGE_WEBHOOKS=29, MANAGE_THREADS=34, CREATE_PUBLIC_THREADS=35, CREATE_PRIVATE_THREADS=36,
     SEND_MESSAGES_IN_THREADS=38, MODERATE_MEMBERS=40, SEND_POLLS=49, USE_EXTERNAL_APPS=50, PIN_MESSAGES=51,
     BYPASS_SLOWMODE=52).items()}
@@ -25,21 +25,26 @@ def bits(*names) -> int:
     return sum(BIT[n] for n in names)
 
 
-MOD = bits("KICK_MEMBERS", "BAN_MEMBERS", "VIEW_AUDIT_LOG", "MANAGE_MESSAGES", "MANAGE_NICKNAMES", "MANAGE_THREADS",
-           "MODERATE_MEMBERS", "PIN_MESSAGES", "BYPASS_SLOWMODE")
+# Банит только старший модератор: бан труднее всего исправить, поэтому обычный модератор даёт тайм-аут и зовёт старшего.
+MOD = bits("KICK_MEMBERS", "VIEW_AUDIT_LOG", "MANAGE_MESSAGES", "MANAGE_NICKNAMES", "MANAGE_THREADS",
+           "MODERATE_MEMBERS", "PIN_MESSAGES", "BYPASS_SLOWMODE", "MUTE_MEMBERS", "MOVE_MEMBERS", "STREAM")
+HEADMOD = MOD | bits("BAN_MEMBERS")
 # Чего обычным участникам нельзя: звать всех через @everyone, плодить ветки, вставлять чужие приложения.
+# Показ экрана и веб-камера в Discord одно право, поэтому оно только у команды, стримеров и VIP.
 EVERYONE_OFF = bits("MENTION_EVERYONE", "CREATE_PUBLIC_THREADS", "CREATE_PRIVATE_THREADS", "SEND_TTS_MESSAGES",
-                    "USE_EXTERNAL_APPS")
+                    "USE_EXTERNAL_APPS", "STREAM")
 BOT = bits("ADD_REACTIONS", "VIEW_CHANNEL", "SEND_MESSAGES", "EMBED_LINKS", "READ_MESSAGE_HISTORY", "MENTION_EVERYONE", "SEND_POLLS",
            "MANAGE_THREADS")
 
 ROLES = [  # ключ, название, цвет, отдельно в списке, можно упоминать всем, права. Названия на английском: роли видят все.
     ("dev", "👑 Developer", 0xFFB43C, True, False, 0),
+    ("headmod", "⚔️ Head Moderator", 0x2FA36B, True, False, HEADMOD),
     ("mod", "🛡️ Moderator", 0x4CC38A, True, False, MOD),
-    ("vip", "💎 VIP", 0x7DE3FF, True, False, 0),
+    ("helper", "🤝 Helper", 0x5BC8FF, True, False, 0),
+    ("vip", "💎 VIP", 0x7DE3FF, True, False, BIT["STREAM"]),
     ("clip", "🎬 Clip of the Week", 0xFF7A3C, True, False, 0),
     ("winner", "🥇 Winner", 0xF1C40F, True, False, 0),
-    ("creator", "🎥 Creator", 0xE05CB0, True, False, 0),
+    ("creator", "🎥 Creator", 0xE05CB0, True, False, BIT["STREAM"]),
     ("tester", "🧪 Tester", 0x5BC8FF, False, False, 0),
     ("lvl3", "🌟 Legend", 0xFFD84D, True, False, 0),
     ("lvl2", "🔥 Ace", 0xFF5A5A, False, False, 0),
@@ -74,9 +79,13 @@ PER_LANG = [
     ("art", "🎨・арт-и-мемы", "🎨・art-and-memes", TEXT, "open", 30),
     ("bugs", "🐞・баги", "🐞・bugs", FORUM, "open", 60),
     ("ideas", "💡・идеи", "💡・ideas", FORUM, "open", 60),
-    ("help", "🛟・жалобы", "🛟・help", TEXT, "ticket", 0),
+    ("help", "🛟・жалобы", "🛟・help", TEXT, "forms", 0),
+    ("team", "📋・набор-в-команду", "📋・join-the-team", TEXT, "secret", 0),
+    ("rooms", "🚪・создать-комнату", "🚪・create-a-room", TEXT, "read", 0),
+    ("lounge", "🎙️ Общалка", "🎙️ Lounge", VOICE, "open", 0),
     ("voice", "🔊 Отряд", "🔊 Squad", VOICE, "open", 0),
 ]
+SEATS = {"lounge": 20, "voice": 5}
 # ключ, название, тип, категория, доступ, медленный режим
 CHANNELS = [
     ("cat-info", "🎯 SNIPE RUSH", CATEGORY, None, "open", 0),
@@ -91,6 +100,7 @@ for _n, _lang, _title in ((2, "en", "ENGLISH"), (1, "ru", "РУССКИЙ")):   
 CHANNELS += [
     ("cat-staff", "🔒 STAFF", CATEGORY, None, "staff", 0),
     ("staff", "🔒・staff", TEXT, "cat-staff", "staff", 0),
+    ("crew", "🤝・team-chat", TEXT, "cat-staff", "crew", 0),   # вся команда, хелперы тоже
     ("prizes", "🎁・prizes", TEXT, "cat-staff", "staff", 0),
     ("modlog", "🚨・automod-log", TEXT, "cat-staff", "staff", 0),
     ("bot-data", "🤖・bot-data", TEXT, "cat-staff", "bot", 0),   # память бота и посты по расписанию
@@ -105,8 +115,27 @@ _TAGS = {  # по-русски, по-английски, эмодзи, став�
 }
 TAGS = {f"{k}.{lang}": [(t[n], t[2], t[3]) for t in v] for k, v in _TAGS.items() for n, lang in ((0, "ru"), (1, "en"))}
 
-SCAM = ["*discord.gg/*", "*discord.com/invite/*", "*discordapp.com/invite/*", "*free robux*", "*robux generator*",
-        "*free nitro*", "*бесплатные робукс*", "*раздача робукс*", "*бесплатный нитро*"]
+SCAM = ["*discord.gg/*", "*discord.com/invite/*", "*discordapp.com/invite/*", "*dsc.gg/*", "*free robux*", "*robux generator*",
+        "*robux giveaway*", "*cheap robux*", "*selling robux*", "*sell robux*", "*free nitro*", "*nitro for free*", "*nitro giveaway*",
+        "*selling account*", "*selling my account*", "*бесплатные робукс*", "*раздача робукс*", "*раздаю робукс*", "*дешевые робукс*",
+        "*дешёвые робукс*", "*продам робукс*", "*бесплатный нитро*", "*бесплатное нитро*", "*раздача нитро*", "*продам аккаунт*",
+        "*продаю аккаунт*", "*куплю аккаунт*", "*t.me/*", "*telegram.me/*", "*wa.me/*", "*chat.whatsapp.com/*"]
+# Поддельные сайты и ссылки-ловушки: так пишут взломанные аккаунты, поэтому вместе с блокировкой тайм-аут на день.
+TRAPS = ["*grabify.*", "*iplogger.*", "*ipgrabber*", "*2no.co/*", "*yip.su/*", "*blasze.*", "*steamcommunlty*", "*steamcomminuty*",
+         "*steamcornmunity*", "*onlyfans.com*", "*18+ leaks*", "*teen leaks*", "*crypto casino*", "*withdraw your bonus*"]
+TRAP_RX = [r"(?i)\b(?:dlsc[o0]r[dcl]|disc[o0]rcl|discorb|dicsord|discrod|d1sc[o0]rd)[\w-]*\.[a-z]{2,8}\b",
+           r"(?i)\bdisc[o0]rd[\w-]*(?:nitro|gift|app|promo|free|drop)[\w-]*\.(?:com|ru|xyz|click|link|site|online|shop|top|info)\b",
+           r"(?i)\br[o0]bl[o0]x\.(?:ru|xyz|gg|fr|tg|ps|cm|et|ml|ly|link|click|site|com\.[a-z]{2,4})\b",
+           r"(?i)\b(?:r[o0]bux|rblx|rbx|r[o0]bl[o0]x)-[\w-]+\.[a-z]{2,8}\b"]
+# Возраст до 13: сообщение не выходит, а команда узнаёт и решает. Discord таким аккаунтам не разрешает.
+AGE_RX = [r"(?i)\b(?:i'?m|i am|im)\s+(?:only\s+)?(?:[5-9]|1[0-2])\s*(?:years?\b|y/?o\b|yrs?\b|[.!,)]|$)",
+          r"(?i)(?:^|\s)мне\s+(?:всего\s+|только\s+)?(?:[5-9]|1[0-2])(?:\s+(?:лет|год)|\s*[.!,)]|\s*$)"]
+PRIVATE = ["*send nudes*", "*send me nudes*", "*send pics of you*", "*скинь нюдс*", "*скинь свои фото*", "*скинь интимк*"]
+PRIVATE_RX = [r"\+\d[\d\s()-]{8,}\d", r"(?i)\b[\w.+-]+@[\w-]+\.(?:com|ru|net|org|ua|az|kz|by|de|fr|uk|es|pl|me)\b"]
+# Ники, с которыми писать нельзя, пока не сменят: выдают себя за команду или рекламируют.
+NAMES = ["*discord.gg*", "*free nitro*", "*free robux*", "*t.me/*", "*snipe rush admin*", "*snipe rush staff*", "*snipe rush support*",
+         "*snipe rush mod*", "*snipe rush owner*", "*discord support*", "*discord staff*", "*discord moderator*", "*roblox support*",
+         "*roblox staff*", "*roblox admin*", "nigger*", "*hitler*"]
 SWEAR = ["хуй*", "хуё*", "хуе*", "хуя*", "хуи*", "нахуй*", "похуй*", "похую", "нахуя*", "охуе*", "охуи*", "хуйн*",
          "пизд*", "*пизде*", "*пизди*", "распизд*", "спизд*", "бля", "блять", "бляд*", "блядь", "ебан*", "ёбан*",
          "ебат*", "ебал*", "ебуч*", "ебла*", "еби*", "ёб", "ёбн*", "заеб*", "заёб*", "выеб*", "уеб*", "уёб*",
@@ -211,6 +240,41 @@ class Builder:
             self.state["roles"][key] = r["id"]
             self.save()
 
+    def crew(self, *keys) -> list:
+        return [i for i in (self.state["roles"].get(k) for k in keys) if i in self.live_roles]
+
+    def team(self):
+        """Права и порядок ролей команды и доступ к закрытым каналам. Роль 👑 Developer не трогает."""
+        base = f"/guilds/{self.gid}/roles"
+        self.live_roles = {r["id"]: r for r in self.api.get(base)}   # новые роли сдвинули остальные
+        ev = int(self.live_roles[self.gid]["permissions"])
+        if ev & EVERYONE_OFF:
+            self.live_roles[self.gid] = self.api.patch(f"{base}/{self.gid}", {"permissions": str(ev & ~EVERYONE_OFF)}, REASON)
+            self.say("  ~ права всех участников")
+        for key, want in (("headmod", HEADMOD), ("mod", MOD), ("helper", 0), ("creator", BIT["STREAM"]), ("vip", BIT["STREAM"])):
+            for rid in self.crew(key):
+                if int(self.live_roles[rid]["permissions"]) != want:
+                    r = self.live_roles[rid] = self.api.patch(f"{base}/{rid}", {"permissions": str(want)}, REASON)
+                    self.say(f"  ~ права роли «{r['name']}»")
+        mod, helper = self.crew("mod"), self.crew("helper")
+        if mod and helper:
+            order = sorted((r for r in self.live_roles.values() if r["id"] != self.gid), key=lambda r: (r["position"], -int(r["id"])))
+            ids = [r["id"] for r in order if r["id"] != helper[0]]
+            ids.insert(ids.index(mod[0]), helper[0])
+            if ids != [r["id"] for r in order]:
+                mine = max(self.live_roles[r]["position"] for r in self.bot_roles)
+                below = [i for i in ids if self.live_roles[i]["position"] < mine]
+                self.api.patch(base, [{"id": i, "position": n + 1} for n, i in enumerate(below)], REASON)
+                self.say("  ~ порядок ролей")
+        for key, _, _, _, access, _ in CHANNELS:
+            c = self.live.get(self.state["channels"].get(key))
+            if c and access in ("staff", "crew", "forms", "secret"):
+                have = {o["id"]: (int(o["allow"]), int(o["deny"])) for o in c.get("permission_overwrites", [])}
+                for o in self.overwrites(access):   # чужие права в канале остаются
+                    if have.get(o["id"]) != (int(o["allow"]), int(o["deny"])):
+                        self.api.put(f"/channels/{c['id']}/permissions/{o['id']}", {k: int(o[k]) for k in ("type", "allow", "deny")}, REASON)
+                        self.say(f"  ~ доступ к «{c['name']}»")
+
     def overwrites(self, access):
         ev = {"id": self.gid, "type": 0, "allow": 0, "deny": 0}
         out = [ev]
@@ -219,24 +283,24 @@ class Builder:
         if access == "read":
             ev["deny"] = bits("SEND_MESSAGES", "SEND_MESSAGES_IN_THREADS", "CREATE_PUBLIC_THREADS",
                               "CREATE_PRIVATE_THREADS")
-        elif access == "ticket":
-            ev["deny"] = bits("SEND_MESSAGES", "CREATE_PUBLIC_THREADS")
-            ev["allow"] = bits("CREATE_PRIVATE_THREADS", "SEND_MESSAGES_IN_THREADS")
+        elif access in ("forms", "secret"):   # пишут через кнопку с анкетой, а ветку для разговора делает бот
+            ev["deny"] = bits("SEND_MESSAGES", "CREATE_PUBLIC_THREADS", "CREATE_PRIVATE_THREADS")
+            ev["allow"] = bits("SEND_MESSAGES_IN_THREADS")
+            if access == "secret":   # заявки и жалобы на команду видит только владелец
+                out += [{"id": r, "type": 0, "allow": 0, "deny": bits("MANAGE_THREADS")} for r in self.crew("headmod", "mod")]
         elif access == "bot":   # видят только владелец и администраторы
             ev["deny"] = bits("VIEW_CHANNEL")
-        elif access == "staff":
+        elif access in ("staff", "crew"):
             ev["deny"] = bits("VIEW_CHANNEL")
-            for key in ("dev", "mod"):
-                rid = self.state["roles"].get(key)
-                if rid in self.live_roles:
-                    out.append({"id": rid, "type": 0, "deny": 0, "allow": bits(
-                        "VIEW_CHANNEL", "SEND_MESSAGES", "READ_MESSAGE_HISTORY", "EMBED_LINKS", "ATTACH_FILES")})
+            out += [{"id": r, "type": 0, "deny": 0, "allow": bits(
+                "VIEW_CHANNEL", "SEND_MESSAGES", "READ_MESSAGE_HISTORY", "EMBED_LINKS", "ATTACH_FILES")}
+                for r in self.crew("dev", "headmod", "mod", *(["helper"] if access == "crew" else []))]
         return [dict(o, allow=str(o["allow"]), deny=str(o["deny"])) for o in out]
 
     def channel(self, key):
         i, (_, name, typ, parent, access, slow) = next((i, c) for i, c in enumerate(CHANNELS) if c[0] == key)
         lang = key.partition(".")[2]
-        if lang and lang not in self.st.langs or key == "start.ru" and not self.st.english or key.startswith("voice.") and not self.st.voice:
+        if lang and lang not in self.st.langs or key == "start.ru" and not self.st.english or key.partition(".")[0] in ("voice", "lounge", "rooms") and not self.st.voice:
             return
         cid = self.state["channels"].get(key)
         if cid in self.live:
@@ -251,7 +315,7 @@ class Builder:
             return next((c for c in self.live.values() if norm(c["name"]) == norm(name) and c["type"] in kinds), None)
 
         c = find()
-        if c and access in ("staff", "bot") and not self._hidden(c):
+        if c and access in ("staff", "crew", "bot") and not self._hidden(c):
             raise TextError(f"На сервере уже есть канал «{name}», и его видят все. Переименуй его или закрой, "
                             "а потом запусти ещё раз: туда пойдут служебные сообщения.")
         if not c:
@@ -261,7 +325,7 @@ class Builder:
             if pid in self.live:
                 body["parent_id"] = pid
             if typ == VOICE:
-                body["user_limit"] = 5
+                body["user_limit"] = SEATS.get(key.partition(".")[0], 5)
             elif typ != CATEGORY:
                 body["topic"] = topic[:4096 if typ == FORUM else 1024]
             if slow:
@@ -480,13 +544,20 @@ class Builder:
         def block(text):
             return {"type": 1, "metadata": {"custom_message": text}}
 
-        exempt = [r for r in (self.state["roles"].get("dev"), self.state["roles"].get("mod")) if r in self.live_roles]
+        exempt = self.crew("dev", "headmod", "mod")
         exempt += [r for r in self.bot_roles if self.live_roles[r].get("managed")]
         presets = [2, 3] + ([1] if self.st.block_swearing else [])
         specs = [
             ("scam", 1, "Приглашения и обман", {"keyword_filter": SCAM},
              [block("No invites or free Robux here · Приглашения на другие серверы и «бесплатные робуксы» запрещены")]
              + alert, True),
+            ("traps", 1, "Поддельные сайты и ловушки", {"keyword_filter": TRAPS, "regex_patterns": TRAP_RX},
+             [block("This link looks dangerous · Эта ссылка похожа на ловушку")] + alert
+             + [{"type": 3, "metadata": {"duration_seconds": 86400}}], True),
+            ("age", 1, "Пишет, что младше 13", {"regex_patterns": AGE_RX},
+             [block("Please don't share your age here. Discord is for ages 13+ · Не пиши здесь свой возраст. Discord с 13 лет")] + alert, True),
+            ("private", 1, "Личные данные", {"keyword_filter": PRIVATE, "regex_patterns": PRIVATE_RX},
+             [block("Keep phone numbers, emails and photos private · Не публикуй телефон, почту и личные фото")] + alert, True),
             ("swear", 1, "Мат и оскорбления", {"keyword_filter": SWEAR},
              [block("Please keep it clean · Без мата, пожалуйста")], self.st.block_swearing),
             ("spam", 3, "Спам", {}, [block("This looks like spam · Похоже на спам")] + alert, True),
@@ -495,8 +566,9 @@ class Builder:
             ("mentions", 5, "Массовые упоминания", {"mention_total_limit": 5, "mention_raid_protection_enabled": True},
              [block("Too many mentions · Слишком много упоминаний")] + alert
              + [{"type": 3, "metadata": {"duration_seconds": 600}}], True),
+            ("names", 6, "Ники обманщиков", {"keyword_filter": NAMES}, [{"type": 4, "metadata": {}}] + alert, True),
         ]
-        return [(k, {"name": n, "event_type": 1, "trigger_type": t, "trigger_metadata": m, "actions": a,
+        return [(k, {"name": n, "event_type": 2 if t == 6 else 1, "trigger_type": t, "trigger_metadata": m, "actions": a,
                      "enabled": on, "exempt_roles": exempt}) for k, t, n, m, a, on in specs]
 
     def automod(self):
@@ -633,6 +705,7 @@ class Builder:
         for k in later:
             self.channel(k)
         self.owner()
+        self.team()
         self.say("Картинки")
         self.look()
         self.say("Тексты")
@@ -652,7 +725,7 @@ class Builder:
         self.live = {c["id"]: c for c in self.api.get(f"/guilds/{self.gid}/channels")}
         want = [(k, n, a) for k, n, _, _, a, _ in CHANNELS if self.state["channels"].get(k)]
         missing = [n for k, n, _ in want if self.state["channels"][k] not in self.live]
-        exposed = [n for k, n, a in want if a in ("staff", "bot") and self.state["channels"][k] in self.live
+        exposed = [n for k, n, a in want if a in ("staff", "crew", "bot") and self.state["channels"][k] in self.live
                    and not self._hidden(self.live[self.state["channels"][k]])]
         for n in exposed:
             self.notes.append(f"ВАЖНО: «{n}» видят все участники. Закрой его: Настроить канал → Права доступа.")

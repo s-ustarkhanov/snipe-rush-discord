@@ -132,9 +132,11 @@ class Texts:
         about = [f[:-4] for f in sorted(os.listdir(self.st.dir)) if re.match(r"about-.*\.txt$", f)]
         for lang in self.st.langs:
             rows = [("links", "links", False)] if self.st.links else []
-            rows += [("guide", "about", False)] + [(n, "about", False) for n in about]
-            rows += [(n, n, True) for n in ("lfg", "clips", "art", "contests")] + [("help", "help", False)]
+            rows += [("guide", "about", False), ("todo", "about", False)] + [(n, "about", False) for n in about]
+            rows += [(n, n, True) for n in ("lfg", "clips", "art", "contests")] + [("help", "help", False), ("team", "team", False)]
+            rows += [("rooms", "rooms", False)] if self.st.voice else []
             out += [(f"{n}.{lang}", f"{chan}.{lang}", Doc(self._common(n)), pin, lang) for n, chan, pin in rows]
+        out += [(f"{n}.{lang}", "crew", Doc(self._common(n)), True, lang) for n in ("crew-rules", "crew-ladder") for lang in self.st.langs]
         return out + [("prizes", "prizes", Doc(self._common("prizes")), True, None),
                       ("staff", "staff", Doc(self._common("staff")), True, None)]
 
@@ -277,6 +279,17 @@ class Texts:
     def info_message(self, doc: Doc, state: dict, lang=None) -> dict:
         """Постоянный текст канала: карточка с баннером, разделами и кнопками внутри."""
         msg = self.message(doc, state, lang=lang)
+        if doc.meta.get("forms"):
+            lg, row = lang or "en", []
+            for key in doc.meta["forms"].split():
+                if key not in FORMS:
+                    raise TextError(f"В файле {doc.name}.txt строка forms: не знаю анкету {key}")
+                style, emoji, ru, en = FORMS[key]
+                # Жалобу на команду бот кладёт в канал набора: там её видит только владелец.
+                tail = f":{state.get('channels', {}).get(f'team.{lg}', '')}" if key == "report" else ""
+                row.append({"type": 2, "style": style, "label": ru if lg == "ru" else en, "emoji": {"name": emoji},
+                            "custom_id": f"room:new:{lg}" if key == "room" else f"open:{key}:{lg}{tail}"})
+            msg["components"] = [{"type": 1, "components": row}] + msg.get("components", [])
         return as_card(msg, self.jumps(doc, state, lang))
 
     def jumps(self, doc: Doc, state: dict, lang) -> list:
@@ -327,7 +340,11 @@ JUMP = {"news": ("📢", "Новости", "News"), "updates": ("🛠️", "Об
         "contests": ("🏆", "Конкурсы", "Contests"), "entries": ("🏅", "Работы", "Entries"), "chat": ("💬", "Чат", "Chat"),
         "lfg": ("🎯", "Найти команду", "Find a team"), "clips": ("📸", "Клипы", "Clips"), "art": ("🎨", "Арт", "Art"),
         "bugs": ("🐞", "Баги", "Bugs"), "ideas": ("💡", "Идеи", "Ideas"), "help": ("🛟", "Жалобы", "Help"),
-        "nick": ("🏷️", "Ник в Roblox", "Roblox username"), "links": ("🔗", "Ссылки", "Links")}
+        "nick": ("🏷️", "Ник в Roblox", "Roblox username"), "team": ("📋", "В команду", "Join the team"),
+        "rooms": ("🚪", "Создать комнату", "Create a room"), "links": ("🔗", "Ссылки", "Links")}
+# Кнопки, на которые отвечает сам бот: строка forms: mod helper. Анкеты лежат в cloudflare/forms.js и rooms.js.
+FORMS = {"mod": (1, "🛡️", "Модератор", "Moderator"), "helper": (1, "🤝", "Хелпер", "Helper"), "creator": (1, "🎥", "Контент-мейкер или стример", "Creator or streamer"),
+         "report": (4, "🛟", "Написать обращение", "Send a report"), "room": (3, "🚪", "Создать комнату", "Create a room")}
 HEAD = re.compile(r"^((?:[^\w\s*]+ )?)\*\*([^*\n.]+?):?\*\*$")   # строка целиком жирная: это заголовок раздела
 
 
@@ -378,7 +395,7 @@ def uncard(m: dict) -> dict:
     text = "\n\n".join(re.sub(r"^### ((?:[^\w\s*]+ )?)(.+)", r"\1**\2**", x) for x in parts)
     media = next((c["items"][0]["media"] for c in box["components"] if c["type"] == 12), None)
     return {"title": title, "text": text, "color": box.get("accent_color"), "image": media and media["url"],
-            "rows": [{"type": 1, "components": [{k: b[k] for k in ("type", "style", "label", "emoji", "url") if b.get(k) is not None} for b in c["components"]]}
+            "rows": [{"type": 1, "components": [{k: b[k] for k in ("type", "style", "label", "emoji", "url", "custom_id") if b.get(k) is not None} for b in c["components"]]}
                      for c in box["components"] if c["type"] == 1]}
 
 

@@ -1,0 +1,29 @@
+color: FFB43C
+=== RU: ⚖️ За что и сколько
+**Каждый раз пиши причину.** Без неё наказание могут снять.
+
+1. **Первый раз, мелочь:** удали сообщение и спокойно объясни.
+2. **Второй раз:** тайм-аут 1 час.
+3. **Третий раз:** тайм-аут 1 день.
+4. **Дальше:** тайм-аут 1 неделя, потом бан через старшего.
+
+🚨 **Сразу тайм-аут на неделю и зови старшего:** угрозы, мошенничество, взрослый контент, чужие личные данные, набег.
+🧒 **Человек младше 13:** не спорь и не выспрашивай. Напиши сюда, старший уберёт его с сервера и пожалуется в Discord.
+🆘 **Кто-то говорит, что хочет навредить себе:** не наказывай. Поддержи, позови взрослого из команды и пожалуйся в Discord, там помогут.
+
+**Как наказать:** нажми на ник → «Тайм-аут» → срок → причина.
+**Угрозы не удаляй сразу:** сначала пожалуйся на сообщение в Discord, потом удаляй.
+=== EN: ⚖️ What for and how long
+**Always write a reason.** Without one the punishment may be lifted.
+
+1. **First time, small thing:** remove the message and explain calmly.
+2. **Second time:** 1 hour timeout.
+3. **Third time:** 1 day timeout.
+4. **After that:** 1 week timeout, then a ban through a head moderator.
+
+🚨 **One week timeout right away, then call a head moderator:** threats, scams, adult content, someone's private details, a raid.
+🧒 **Someone under 13:** don't argue or question them. Post here, a head moderator will remove them and report to Discord.
+🆘 **Someone says they want to hurt themselves:** don't punish. Be kind, call an adult from the team and report it to Discord, they can help.
+
+**How to punish:** tap the name → Timeout → length → reason.
+**Don't delete threats right away:** report the message to Discord first, then delete.

@@ -10,7 +10,10 @@ chat: Общение на русском ‖ Chat in English
 clips: Чистый клип без музыки и монтажа. Подпиши: Ник: ТвойНик ‖ Pure clips only: no music, no editing. Add: Nick: YourName
 nick: Твой ник в Roblox, одним словом · Your Roblox username, one word
 prizes: Кому и какой приз выдать в игре. Пишет бот
-help: Жалобы, баны, покупки: значок веток вверху → Создать · Reports, bans, purchases: threads icon → Create
+help: Жалобы, баны, покупки: нажми кнопку ниже · Reports, bans, purchases: press the button below
+team: Модераторы, хелперы, контент-мейкеры и стримеры · Moderators, helpers, creators and streamers
+rooms: Создай голосовую комнату и собери своих · Make a voice room and gather your people
+crew: Чат команды: хелперы и модераторы · Team chat: helpers and moderators
 staff: Только для команды. Сюда приходят сводки бота и сообщения Discord
 modlog: Что заблокировал AutoMod
 bugs: **Одна тема, один баг.** Прежде поищи, вдруг о нём уже написали.⏎⏎1. Что делал и что случилось⏎2. Где: режим, карта или меню⏎3. Телефон, компьютер, планшет или консоль⏎4. Повторяется или было один раз⏎5. Скриншот или видео⏎⏎Дыры, которые дают преимущество, пиши лично в {#help}. ‖ **One post, one bug.** Search first. Tell us what you did, what happened, which mode and map, your device, how often, and add a screenshot. Send exploits privately in {#help}.

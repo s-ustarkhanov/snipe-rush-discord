@@ -161,7 +161,7 @@ class Runner:
             body = {} if key in s.get("keep_names", []) or c["name"] == name else {"name": name}
             if parent and c.get("parent_id") != ids.get(parent):
                 body["parent_id"] = ids[parent]
-            if key not in ("cat-staff", "staff", "prizes", "modlog", "bot-data"):
+            if key not in ("cat-staff", "staff", "crew", "prizes", "modlog", "bot-data"):
                 want = b.overwrites(access)
                 have = {(o["id"], o["type"], str(o["allow"]), str(o["deny"])) for o in c.get("permission_overwrites", [])}
                 if {(o["id"], o["type"], o["allow"], o["deny"]) for o in want} != have:
@@ -202,6 +202,22 @@ class Runner:
         b.pack()
         b.messages()
         return {"notes": b.notes}
+
+    def do_team(self, s):
+        """Роли команды, набор, комнаты и защита: создаёт недостающее, обновляет права, тексты и фильтры."""
+        b = self.builder()
+        b.roles()
+        for c in CHANNELS:
+            b.channel(c[0])
+        b.team()
+        b.messages()
+        b.automod()
+        return {"notes": b.notes, "verified": b.verify()}
+
+    def do_buttons(self, s):
+        """Сказать Discord, куда присылать нажатия кнопок. Discord сразу проверяет адрес и отказывает, если там молчат."""
+        r = self.api.patch("/applications/@me", {"interactions_endpoint_url": s["url"]})
+        return {"url": r.get("interactions_endpoint_url")}
 
     def do_command(self, s):
         """Та же команда, что и в Discord: обнова, новость, конкурс и остальные."""

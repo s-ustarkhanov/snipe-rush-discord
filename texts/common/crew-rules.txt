@@ -1,0 +1,35 @@
+color: 4CC38A
+=== RU: 🤝 Кто что делает
+Это чат всей команды. Здесь спрашивают совета и договариваются.
+
+**🤝 Хелпер**
+Здоровается с новичками, отвечает на вопросы, показывает нужный канал. Видит нарушение? Пишет сюда со ссылкой на сообщение. Сам не ругает и не грозит наказанием.
+
+**🛡️ Модератор**
+Удаляет нарушения, даёт тайм-аут, выгоняет спамеров, отвечает в {#help}. Бан просит у старшего.
+
+**⚔️ Старший модератор**
+Банит, снимает чужие наказания, разбирает споры.
+
+**🚫 Нельзя никому**
+Наказывать без причины или из-за личной ссоры. Раздавать роли друзьям. Обещать призы, VIP и монеты: это решает только владелец. Уводить игроков в личку. Просить у игроков фото, возраст, пароль.
+
+**👀 Всё видно**
+Владелец видит каждое удаление, тайм-аут и бан, кто их сделал и почему. Не можешь зайти неделю? Просто предупреди.
+=== EN: 🤝 Who does what
+This is the whole team's chat. Ask for advice and agree on things here.
+
+**🤝 Helper**
+Greets newcomers, answers questions, points to the right channel. Sees a violation? Posts a link to it here. Doesn't scold or threaten punishment.
+
+**🛡️ Moderator**
+Removes violations, gives timeouts, kicks spammers, answers in {#help}. Asks a head moderator for bans.
+
+**⚔️ Head moderator**
+Bans, lifts other people's punishments, settles disputes.
+
+**🚫 Nobody may**
+Punish without a reason or over a personal argument. Give roles to friends. Promise prizes, VIP or coins: only the owner decides. Move players to DMs. Ask players for photos, age or passwords.
+
+**👀 Everything is visible**
+The owner sees every deletion, timeout and ban, who did it and why. Away for a week? Just let us know.

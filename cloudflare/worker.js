@@ -1,4 +1,6 @@
 // Сервер пульта в Cloudflare: вход по коду, дорога к Discord с токеном бота и посты по расписанию минута в минуту.
+import { interact, raid, signed } from "./forms.js";
+import { room, sweep } from "./rooms.js";
 const API = "https://discord.com/api/v10";
 const UA = "DiscordBot (https://discord.com/developers/docs, 1.0) snipe-rush-panel";
 const DAY = 86400, WEEK = 7 * DAY;
@@ -29,9 +31,11 @@ async function place(env) {
   if (!home) {
     const me = (await ask(env, "/users/@me")).id;
     const gid = (await ask(env, "/users/@me/guilds"))[0].id;
-    const data = (await ask(env, `/guilds/${gid}/channels`)).find(c => c.type === 0 && c.name.endsWith("bot-data"));
+    const all = await ask(env, `/guilds/${gid}/channels`), find = n => all.find(c => c.type === 0 && c.name.endsWith(n))?.id;
+    const data = find("bot-data"), g = await ask(env, `/guilds/${gid}`);
     if (!data) throw new Error("no bot-data");
-    home = { me, gid, data: data.id };
+    home = { me, gid, data, owner: g.owner_id, joins: g.system_channel_id, log: find("automod-log"), staff: find("staff"),
+      crew: g.roles.filter(r => !r.managed && r.id !== gid && BigInt(r.permissions) >> 13n & 1n).map(r => r.id) };
   }
   return home;
 }
@@ -171,12 +175,69 @@ async function publishDue(env, now = Date.now() / 1000) {
   return n;
 }
 
+// ---------------------------------------------------------------- кнопки Discord, комнаты и защита
+
+const PUBLIC_KEY = "2483f4127d719ded756bf5e961f4b14919ee4df8d2c1f63702111d0a5be487d3"; // открытый ключ бота: им проверяем, что пишет сам Discord
+function hands(env, site) {
+  let channels;
+  const call = async (method, path, body, soft) => {
+    const r = await discord(env, method, path, body === undefined ? undefined : JSON.stringify(body), { "Content-Type": "application/json", "X-Audit-Log-Reason": "Asked with a button" });
+    if (soft && r.status === 429) return { late: true };
+    if (!r.ok) throw new Error(`${method} ${path.replace(/webhooks.*/, "webhooks")} ${r.status} ${(await r.text()).slice(0, 300)}`);
+    return r.status === 204 ? null : r.json();
+  };
+  return { call, ask: p => ask(env, p), place: () => place(env),
+    channels: async () => channels ||= await ask(env, `/guilds/${(await place(env)).gid}/channels`),
+    staff: async () => (await place(env)).crew,
+    voice: async id => { const r = await discord(env, "GET", `/guilds/${(await place(env)).gid}/voice-states/${id}`); return r.ok ? (await r.json()).channel_id : null; },
+    upload: async (path, files) => {
+      const f = new FormData(), names = files.map((x, i) => `${i + 1}-` + x.filename.replace(/[^\w.-]/g, "_").slice(-60));
+      f.append("payload_json", JSON.stringify({ attachments: names.map((n, i) => ({ id: String(i), filename: n })), allowed_mentions: { parse: [] } }));
+      for (const [i, x] of files.entries()) f.append(`files[${i}]`, await (await fetch(x.url)).blob(), names[i]);
+      return (await discord(env, "POST", path, f)).ok;
+    },
+    tell: async ({ name, thread, secret }) => {
+      const h = await place(env), text = `**${name}**\nhttps://discord.com/channels/${h.gid}/${thread}`;
+      await alarm(env, `📬 Новое обращение: ${text}\nОтветить можно на сайте: ${site}`);
+      if (!secret && h.staff) await post(env, `/channels/${h.staff}/messages`, { content: "📬 " + text, allowed_mentions: { parse: [] } });
+    } };
+}
+async function alarm(env, content) { // личное сообщение владельцу: телефон пришлёт уведомление
+  const h = await place(env), dm = await post(env, "/users/@me/channels", { recipient_id: h.owner });
+  if (dm.ok) await post(env, `/channels/${(await dm.json()).id}/messages`, { content, allowed_mentions: { parse: [] } });
+}
+async function pressed(req, env, ctx, site) {
+  const body = await req.text();
+  if (body.length > 2e5 || !await signed(req, body, env.PUBLIC_KEY || PUBLIC_KEY).catch(() => false)) return new Response("bad signature", { status: 401 });
+  const it = JSON.parse(body), api = hands(env, site), later = p => ctx.waitUntil(Promise.resolve(p).catch(e => console.error(String(e.message))));
+  if (it.type !== 1 && String(it.data?.custom_id).startsWith("room:") && it.member) {
+    const h = await place(env);
+    if (it.guild_id === h.gid) return json(await room(it, api, later, h, it.member.user.id));
+  }
+  return json(await interact(it, api, later));
+}
+async function guard(env, now = Date.now()) {
+  const h = await place(env);
+  if (!h.joins) return null;
+  const found = raid(await ask(env, `/channels/${h.joins}/messages?limit=50`), now);
+  if (!found) return null;
+  const g = await ask(env, `/guilds/${h.gid}`);
+  if (Date.parse(g.incidents_data?.invites_disabled_until || 0) > now) return null; // уже закрыто
+  const until = new Date(now + 36e5).toISOString();
+  const r = await discord(env, "PUT", `/guilds/${h.gid}/incident-actions`, JSON.stringify({ invites_disabled_until: until, dms_disabled_until: until }), { "Content-Type": "application/json" });
+  const text = `🚨 **Похоже на набег:** за 5 минут зашло ${found.joins}, из них ${found.young} с аккаунтами младше недели.\n` + (r.ok ? "Я закрыл вход и личные сообщения между участниками на 1 час. Открыть раньше можно на сайте, раздел «Защита»." : "Закрыть вход не получилось, закрой его сам: Настройки сервера → Приглашения → Приостановить.");
+  if (h.log) await post(env, `/channels/${h.log}/messages`, { content: text, allowed_mentions: { parse: [] } });
+  await alarm(env, text);
+  return found;
+}
+
 // ---------------------------------------------------------------- адреса
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url), p = url.pathname;
     try {
+      if (p === "/interactions") return req.method === "POST" ? await pressed(req, env, ctx, url.origin) : new Response("no", { status: 405 });
       if (p.startsWith("/auth/") || p.startsWith("/d/") || ["/batch", "/print", "/roblox/user"].includes(p)) {
         // Чужой сайт не сможет нажимать кнопки за владельца.
         const origin = req.headers.get("Origin");
@@ -198,7 +259,8 @@ export default {
     }
   },
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(publishDue(env));
+    for (const job of [publishDue(env), guard(env), place(env).then(h => sweep(hands(env, ""), h))])
+      ctx.waitUntil(job.catch(e => { home = null; console.error(String(e.message)); }));
   },
 };
-export { publishDue };
+export { publishDue, guard, hands };

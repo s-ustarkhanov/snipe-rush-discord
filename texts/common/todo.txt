@@ -1,0 +1,22 @@
+color: 5BC8FF
+jump: lfg rooms clips art ideas
+=== RU: 🎯 Чем здесь заняться
+🎮 **Собрать отряд:** напиши в {#lfg} или создай комнату в {#rooms}
+📸 **Показать выстрел:** кинь клип в {#clips}, лучший за неделю отмечаем
+🎨 **Нарисовать:** арт и мемы живут в {#art}
+🏆 **Посоревноваться:** конкурсы в {#contests}
+💡 **Повлиять на игру:** предложи идею в {#ideas} и голосуй 👍 за чужие
+🐞 **Найти баг:** опиши в {#bugs}, самым внимательным даём роль 🧪 Tester
+🤝 **Помогать другим:** заявка в команду в {#team}
+
+Не знаешь, с чего начать? Скажи привет в {#chat} и напиши, с какой винтовкой играешь.
+=== EN: 🎯 Things to do here
+🎮 **Build a squad:** post in {#lfg} or make a room in {#rooms}
+📸 **Show your shot:** drop a clip in {#clips}, we pick the best one each week
+🎨 **Draw:** art and memes live in {#art}
+🏆 **Compete:** contests are in {#contests}
+💡 **Shape the game:** suggest something in {#ideas} and vote 👍 on others
+🐞 **Hunt bugs:** describe them in {#bugs}, the sharpest eyes get the 🧪 Tester role
+🤝 **Help others:** apply to the team in {#team}
+
+Not sure where to start? Say hi in {#chat} and tell us which rifle you play with.

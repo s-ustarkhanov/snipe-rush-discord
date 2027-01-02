@@ -1,0 +1,36 @@
+color: 4CC38A
+forms: mod helper creator
+=== RU: 📋 Набор в команду
+Нажми кнопку внизу и ответь на несколько вопросов. Заявку увидит только владелец сервера и ответит тебе лично.
+
+**🤝 Хелпер**
+Помогает новичкам: отвечает на вопросы, подсказывает каналы, знает игру. Наказывать не может.
+Нужно: вежливость и пара свободных часов в неделю.
+
+**🛡️ Модератор**
+Следит за порядком: удаляет плохие сообщения, даёт тайм-аут, разбирает жалобы. Банит только старший модератор.
+Нужно: от 16 лет, спокойный характер, бывать здесь почти каждый день. Чаще всего берём из хелперов.
+
+**🎥 Контент-мейкер или стример**
+Снимает или стримит {game}. Получает роль 🎥 Creator, показ экрана в голосовых и прямую связь с командой. Лучшие видео можем показать в новостях.
+Нужно: свой канал и хотя бы одно видео или стрим. Маленьким каналам тоже рады.
+
+**Важно**
+Это помощь по желанию, не работа: денег не платим и у тебя не просим. Паролей и документов не просим никогда.
+=== EN: 📋 Join the team
+Press a button below and answer a few questions. Only the server owner sees your application and will answer you privately.
+
+**🤝 Helper**
+Helps newcomers: answers questions, points to the right channel, knows the game. Can't punish anyone.
+You need: kindness and a couple of free hours a week.
+
+**🛡️ Moderator**
+Keeps order: removes bad messages, gives timeouts, works through reports. Only a head moderator can ban.
+You need: to be 16 or older, stay calm, and be around almost every day. We mostly pick from helpers.
+
+**🎥 Creator or streamer**
+Makes videos or streams {game}. Gets the 🎥 Creator role, screen share in voice and a direct line to the team. We may show the best videos in the news.
+You need: your own channel and at least one video or stream. Small channels are welcome.
+
+**Good to know**
+This is volunteering, not a job: we don't pay and we never ask you for money. We never ask for passwords or documents.

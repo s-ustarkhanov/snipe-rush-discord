@@ -1,0 +1,18 @@
+color: B07CFF
+forms: room
+=== RU: 🚪 Своя комната
+Нажми **Создать комнату**, дай название и выбери, зачем она: поиграть, пообщаться, найти друзей или набрать клан.
+
+👑 **Ты хозяин:** закрываешь вход, пускаешь, выгоняешь, меняешь название. Кнопки лежат в чате комнаты.
+🔒 **Закрытая комната:** другие нажимают «Попроситься», а ты решаешь.
+⏳ **Исчезает сама:** через 10 минут после твоего ухода. Её может забрать тот, кто остался внутри.
+
+Правила сервера действуют и в комнатах, модераторы могут зайти в любую. Открытые комнаты появляются ниже.
+=== EN: 🚪 Your own room
+Press **Create a room**, give it a name and say what it's for: play, talk, find friends or recruit for a clan.
+
+👑 **You're the owner:** close entry, let people in, kick, rename. The buttons are in the room's chat.
+🔒 **Closed room:** others press "Ask to join" and you decide.
+⏳ **It disappears on its own:** 10 minutes after you leave. Someone still inside can take it over.
+
+Server rules work in rooms too, and moderators can join any of them. Active rooms show up below.

@@ -12,6 +12,8 @@ jump: news chat lfg clips help
 {#bugs} что сломалось
 {#ideas} что добавить
 {#nick} твой ник в Roblox, чтобы получать призы
+{#rooms} своя голосовая комната
+{#team} стать хелпером, модератором или контент-мейкером
 {#help} жалоба, читер, вопрос про бан или покупку
 
 **Роли за активность**
@@ -30,6 +32,8 @@ jump: news chat lfg clips help
 {#bugs} what broke
 {#ideas} what to add
 {#nick} your Roblox username, so prizes can reach you
+{#rooms} your own voice room
+{#team} become a helper, moderator or creator
 {#help} private reports: cheaters, bans, purchases
 
 **Activity roles**

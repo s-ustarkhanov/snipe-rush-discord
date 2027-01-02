@@ -1,32 +1,25 @@
 color: FF6B6B
 image: help.jpg
+forms: report
 === RU: 🛟 Личное обращение
-Твоё сообщение увидят только ты и модераторы.
+Нажми **Написать обращение**, ответь на пару вопросов, приложи скриншот. Бот откроет закрытый чат: его увидишь только ты и команда.
 
-🚨 **Читер или нарушитель:** ник, режим, время и видео
-⚖️ **Вопрос про бан:** ник и почему не согласен
-🛒 **Покупка не пришла:** ник, что и когда купил
+🎯 **Читер или нарушитель:** ник, режим, время
+⚖️ **Не согласен с наказанием:** что случилось и почему
+🛒 **Покупка или приз не пришли:** ник, что и когда
 🕳️ **Дыра в игре:** как её повторить
+⚠️ **Жалоба на модератора:** её увидит только владелец
 
-**Как написать**
-1. Нажми значок веток вверху этого канала.
-2. Нажми **Создать** и назови тему, например «Читер, дуэль».
-3. Опиши, что случилось, и приложи видео или скриншот.
-
-Обращения читает команда, а помогает ей ИИ-помощник. Отвечаем не сразу. **Не присылай пароли и коды.**
+Отвечаем не сразу. **Не присылай пароли и коды.**
 Если тебе угрожают или просят личные фото, сразу пожалуйся в Discord (зажми сообщение → «Пожаловаться») и расскажи взрослому, которому доверяешь.
 === EN: 🛟 Private report
-Only you and the moderators will see your message.
+Press **Send a report**, answer a couple of questions and add a screenshot. The bot opens a private chat that only you and the team can see.
 
-🚨 **Cheater or rule breaker:** username, mode, time and a video
-⚖️ **Ban appeal:** username and why you disagree
-🛒 **Missing purchase:** username, what you bought and when
+🎯 **Cheater or rule breaker:** username, mode, time
+⚖️ **You disagree with a punishment:** what happened and why
+🛒 **Missing purchase or prize:** username, what and when
 🕳️ **Exploit in the game:** how to repeat it
+⚠️ **Complaint about a moderator:** only the owner sees it
 
-**How to write**
-1. Tap the threads icon at the top of this channel.
-2. Tap **Create** and name it, for example "Cheater, duel".
-3. Say what happened and add a video or screenshot.
-
-The team reads reports with help from an AI assistant. Replies take time. **Never send passwords or codes.**
+Replies take time. **Never send passwords or codes.**
 If someone threatens you or asks for private photos, report it to Discord right away (hold the message → Report) and tell an adult you trust.

@@ -2,32 +2,50 @@ color: FFB43C
 image: rules.jpg
 jump: help
 === RU: 📜 Правила
-**1. Возраст.** Discord разрешён с 13 лет, а в некоторых странах позже. Если тебе меньше, играй в Roblox, а сюда приходи потом.
-**2. Уважение.** Без оскорблений, травли, угроз и нападок на национальность, веру, внешность или пол.
-**3. Личное остаётся личным.** Не публикуй имя, адрес, школу, телефон и чужие фото. Ни у кого их не проси.
-**4. Без взрослого и жестокого контента.** Здесь много подростков.
-**5. Без спама и рекламы.** Никаких приглашений на другие серверы, рассылок в личку и накруток.
-**6. Без обмана.** «Бесплатные робуксы», продажа аккаунтов и просьбы ввести пароль всегда обман.
-**7. Без читов.** Не делись эксплойтами. Нашёл дыру в игре? Напиши в {#help}, а не в общий чат.
-**8. Пиши по теме канала.** Так тебя быстрее увидят.
+Коротко: будь человеком, играй честно, береги себя и других.
 
-**Что бывает за нарушения:** удалённое сообщение, потом тайм-аут, потом бан. За угрозы, мошенничество и взрослый контент бан сразу.
+**✅ Можно**
+Шутить, спорить об игре и честно её критиковать. Искать команду, звать в свою комнату, набирать клан. Показывать свои клипы, арт, видео и стримы по {game}.
 
-**Команда игры никогда не попросит твой пароль, код из письма или робуксы.** Если кто-то просит, это мошенник.
+**⛔ Нельзя**
+**1. Младше 13 лет.** Это правило самого Discord, в некоторых странах возраст выше. Играй в Roblox, а сюда приходи потом.
+**2. Оскорблять и травить.** Угрозы, нападки на национальность, веру, внешность или пол.
+**3. Выдавать личное.** Имя, адрес, школа, телефон, чужие фото. Не проси их у других.
+**4. Взрослое и жестокое.** Здесь много подростков. Знакомства и флирт тоже не сюда.
+**5. Спам и реклама.** Приглашения на другие серверы, рассылки в личку, накрутка.
+**6. Обман.** «Бесплатные робуксы», продажа аккаунтов и робуксов, просьбы ввести пароль.
+**7. Читы.** Нашёл дыру в игре? Напиши в {#help}, а не в общий чат.
+**8. Выдавать себя за команду** или обходить наказание с другого аккаунта.
 
-Увидел нарушение? {#help}. На угрозы и опасные сообщения жалуйся ещё и самому Discord: зажми сообщение или нажми на него правой кнопкой и выбери «Пожаловаться».
+**🎙️ В голосовых**
+Те же правила. Не кричи в микрофон, не включай громкие звуки и не записывай людей без их согласия.
+
+**⚖️ Что бывает**
+Предупреждение, тайм-аут на час, на день, на неделю, потом бан. За угрозы, мошенничество, взрослый контент и набег бан сразу. Не согласен? Напиши в {#help}.
+
+**🔐 Запомни**
+Команда никогда не попросит пароль, код или робуксы. На угрозы жалуйся ещё и в Discord: зажми сообщение → «Пожаловаться».
 === EN: 📜 Rules
-**1. Age.** Discord is for people aged 13 and up, and older in some countries. If you're younger, enjoy the game on Roblox and join us later.
-**2. Respect.** No insults, bullying, threats or attacks on nationality, religion, looks or gender.
-**3. Keep private things private.** Don't post names, addresses, schools, phone numbers or other people's photos. Don't ask for them.
-**4. No adult or gory content.** Many people here are teens.
-**5. No spam or ads.** No invites to other servers and no mass DMs.
-**6. No scams.** "Free Robux", account sales and requests for your password are always scams.
-**7. No cheats.** Don't share exploits. Found a hole in the game? Tell us in {#help}, not in public chat.
-**8. Stay on topic.** People will find your message faster.
+In short: be kind, play fair, look after yourself and others.
 
-**What happens if you break them:** message removed, then a timeout, then a ban. Threats, scams and adult content mean an instant ban.
+**✅ You can**
+Joke, argue about the game and criticise it honestly. Look for a team, invite people to your room, recruit for a clan. Show your own {game} clips, art, videos and streams.
 
-**The team will never ask for your password, an email code or Robux.** Anyone who does is a scammer.
+**⛔ You can't**
+**1. Be under 13.** That's Discord's own rule, and some countries set it higher. Enjoy the game on Roblox and join us later.
+**2. Insult or bully.** No threats or attacks on nationality, religion, looks or gender.
+**3. Share private details.** Names, addresses, schools, phone numbers, other people's photos. Don't ask for them.
+**4. Post adult or gory content.** Many people here are teens. No dating or flirting either.
+**5. Spam or advertise.** No invites to other servers, mass DMs or boosting numbers.
+**6. Scam.** "Free Robux", selling accounts or Robux, asking for passwords.
+**7. Cheat.** Found an exploit? Tell us in {#help}, not in public chat.
+**8. Pretend to be staff** or dodge a punishment with another account.
 
-Saw something wrong? {#help}. For threats or dangerous messages, also report to Discord itself: hold or right-click the message and choose Report.
+**🎙️ In voice**
+Same rules. Don't scream into the mic, play loud sounds or record people without asking.
+
+**⚖️ What happens**
+A warning, then a timeout for an hour, a day, a week, then a ban. Threats, scams, adult content and raids mean an instant ban. Disagree? Write in {#help}.
+
+**🔐 Remember**
+The team never asks for a password, a code or Robux. For threats, also report to Discord: hold the message → Report.

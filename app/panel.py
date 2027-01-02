@@ -53,6 +53,21 @@ def name_of(u: dict) -> str:
     return u.get("global_name") or u.get("username") or "?"
 
 
+FILES = ("Your files are too big", "Файлы для бота слишком большие")
+WANT = {"🛡️": "mod", "🤝": "helper", "🎥": "creator"}
+PUNISH = ("ban", "kick", "mute")
+DANGER = sum(1 << b for b in (3, 4, 5, 28, 29))   # администратор, каналы, сервер, роли, вебхуки
+HELLO = {   # по-русски, по-английски
+    "helper": ("добро пожаловать в команду! 🤝 Теперь у тебя роль Helper. Загляни в {crew}: там написано, кто что делает, и там же можно спросить совета.",
+               "welcome to the team! 🤝 You have the Helper role now. Check out {crew}: it says who does what, and you can ask for advice there."),
+    "mod": ("добро пожаловать в команду! 🛡️ Теперь у тебя роль Moderator. Сначала прочитай две карточки в {crew}: кто что делает и за что какое наказание. И включи в Discord двухфакторную защиту, чтобы твой аккаунт не украли.",
+            "welcome to the team! 🛡️ You have the Moderator role now. First read the two cards in {crew}: who does what, and what each violation gets. Please turn on two-factor authentication in Discord so nobody steals your account."),
+    "creator": ("рады тебе! 🎥 Теперь у тебя роль Creator и показ экрана в голосовых. Кидай видео и стримы по игре в канал с клипами, лучшие можем показать в новостях.",
+                "great to have you! 🎥 You have the Creator role and screen share in voice now. Drop your videos and streams about the game in the clips channel, we may show the best ones in the news.")}
+NOT_NOW = ("спасибо за заявку! Сейчас мы взяли других, но это не навсегда. Играй, общайся, помогай новичкам и попробуй ещё раз через месяц.",
+           "thanks for applying! We went with other people this time, but it's not forever. Play, chat, help newcomers and try again in a month.")
+
+
 class Panel:
     def __init__(self, sleep=time.sleep):
         self.api = self.gid = self.me = self.guild = None
@@ -198,7 +213,7 @@ class Panel:
             except da.ApiError:
                 return []
         mine = store.read(self.gid).get("roles", {})
-        return bool({mine.get("dev"), mine.get("mod")} & set(self.fresh("m" + uid, 300, load)))
+        return bool({mine.get(k) for k in ("dev", "headmod", "mod", "helper")} & set(self.fresh("m" + uid, 300, load)))
 
     def _threads(self, kind: str, closed: bool) -> list:
         k = self.keys()
@@ -206,11 +221,23 @@ class Panel:
         if closed:
             rows = []
             for p in parents:
-                how = "private" if kind == "help" else "public"
+                how = "private" if kind in ("help", "team") else "public"
                 rows += self.api.get(f"/channels/{p}/threads/archived/{how}?limit=50")["threads"]
         else:
             rows = self.fresh("active", 8, lambda: self.api.get(f"/guilds/{self.gid}/threads/active"))["threads"]
         return [dict(t, lang=parents[t["parent_id"]]) for t in rows if t.get("parent_id") in parents]
+
+    def _form(self, m: dict) -> bool:
+        return m["author"]["id"] == self.me["id"] and bool(m.get("embeds")) and (m.get("content") or "").startswith("<@")
+
+    def _asker(self, t: dict) -> str | None:
+        """Кто написал: ветку с анкетой открывает бот, а человек назван в первом сообщении."""
+        if t.get("owner_id") != self.me["id"]:
+            return t.get("owner_id")
+        def load():
+            first = next((m for m in self.api.get(f"/channels/{t['id']}/messages?after={t['id']}&limit=10") if self._form(m)), None)
+            return first and re.match(r"<@!?(\d+)>", first["content"])[1] or ""
+        return self.fresh("ask" + t["id"], 86400, load) or None
 
     def _last(self, t: dict) -> dict:
         """Последнее слово в теме: кто и что. Помнит ответ, пока в теме не появилось новое."""
@@ -218,13 +245,19 @@ class Panel:
         if self.lastmsg.get(t["id"], (None,))[0] != mark:
             rows = [m for m in self.api.get(f"/channels/{t['id']}/messages?limit=10") if m.get("type", 0) in (0, 19)]
             m = rows[0] if rows else None
+            # Анкету публикует бот, но слова в ней игрока: пока никто не ответил, обращение ждёт.
+            form = next((x for x in reversed(rows) if self._form(x)), None)
+            if form and all(x["author"]["id"] == self.me["id"] and (x is form or not x.get("content") or x["content"].startswith(FILES)) for x in rows):
+                text = re.sub(r"\*\*.+?\*\*\n", "", form["embeds"][0].get("description") or "").replace("\n\n", " · ")
+                self.lastmsg[t["id"]] = (mark, {"author": t["name"].rpartition(" · ")[2], "text": text[:200], "files": 0, "staff": False})
+                return self.lastmsg[t["id"]][1]
             self.lastmsg[t["id"]] = (mark, m and {"author": name_of(m["author"]), "text": m.get("content", "")[:200],
                                                   "files": len(m.get("attachments") or []), "staff": self._staff(m["author"]["id"])})
         return self.lastmsg[t["id"]][1] or {}
 
     def do_threads(self, a):
         self.need()
-        kind = a.get("kind") if a.get("kind") in ("help", "bugs", "ideas") else "help"
+        kind = a.get("kind") if a.get("kind") in ("help", "team", "bugs", "ideas") else "help"
         rows = self._threads(kind, bool(a.get("closed")))
         tags = {t["id"]: t for c in self.channels() for t in c.get("available_tags") or []}
         rows.sort(key=lambda t: -int(t.get("last_message_id") or t["id"]))
@@ -234,7 +267,8 @@ class Panel:
         for t in rows[:60]:
             last = self._last(t)
             out.append({"id": t["id"], "name": t["name"], "lang": t["lang"], "last": last, "count": t.get("message_count", 0),
-                        "at": ps.created(t.get("last_message_id") or t["id"]).isoformat(), "owner": t.get("owner_id"),
+                        "at": ps.created(t.get("last_message_id") or t["id"]).isoformat(), "owner": self._asker(t) if kind in ("help", "team") else t.get("owner_id"),
+                        "want": next((k for i, k in WANT.items() if t["name"].startswith(i)), None) if kind == "team" else None,
                         "waiting": bool(last) and not last["staff"] and not a.get("closed"),
                         "tags": [tags[i]["name"] for i in t.get("applied_tags", []) if i in tags]})
         out.sort(key=lambda t: not t["waiting"])
@@ -358,6 +392,36 @@ class Panel:
         self.cache.pop("active", None)
         return {}
 
+    def do_decide(self, a):
+        """Ответ на заявку в команду: принять с ролью или отказать. Пишет человеку в его ветку и закрывает её."""
+        self.need()
+        t = self.api.get(f"/channels/{sid(a.get('id'))}")
+        k = self.keys()
+        lang = next((x for x in ("ru", "en") if t.get("parent_id") == k.get(f"team.{x}")), None)
+        uid = lang and self._asker(t)
+        if not uid:
+            raise Problem("Это не заявка в команду.")
+        role = a.get("role")
+        if role and role not in HELLO:
+            raise Problem("Такой роли в команде нет.")
+        if role:
+            rid = store.read(self.gid).get("roles", {}).get(role)
+            if not rid:
+                raise Problem("На сервере нет этой роли.")
+            try:
+                self.api.put(f"/guilds/{self.gid}/members/{uid}/roles/{rid}", None, "Accepted to the team")
+            except da.ApiError as e:
+                if e.status == 404:
+                    raise Problem("Этот человек уже ушёл с сервера.") from None
+                raise
+            self.cache.pop("m" + uid, None)
+        own = str(a.get("text") or "").strip()[:1500]
+        say = own or (HELLO[role] if role else NOT_NOW)[lang == "en"].replace("{crew}", f"<#{k.get('crew')}>")
+        self.api.post(f"/channels/{t['id']}/messages", {"content": f"<@{uid}> {say}", "allowed_mentions": {"users": [uid]}})
+        self.api.patch(f"/channels/{t['id']}", {"archived": True, "locked": True}, REASON)
+        self.cache.pop("active", None)
+        return {}
+
     def do_tags(self, a):
         """Метки темы в багах и идеях."""
         self.need()
@@ -379,7 +443,7 @@ class Panel:
         self.api.warm([f"/guilds/{self.gid}/threads/active", f"/guilds/{self.gid}/channels"]
                       + [f"/channels/{k[x]}/messages?limit=15" for x in ("chat.en", "chat.ru", "clips.en", "clips.ru") if k.get(x)]
                       + [f"/channels/{k[x]}/messages?limit={n}" for x, n in (("modlog", 50), ("bot-data", 100)) if k.get(x)])
-        for kind in ("help", "bugs", "ideas"):
+        for kind in ("help", "team", "bugs", "ideas"):
             rows = self.do_threads({"kind": kind})["threads"]
             out[kind] = {"open": len(rows), "waiting": [t for t in rows if t["waiting"]][:6]}
         recent = []
@@ -803,6 +867,134 @@ class Panel:
             self.api.call("DELETE", f"/guilds/{self.gid}/roles/{r['id']}", reason=REASON)
         self.cache.pop("roles", None)
         return {}
+
+    # ------------------------------------------------------------ команда и защита
+
+    def _audit(self, days: float, pages: int = 6) -> tuple:
+        """Записи журнала Discord за столько-то дней: он хранит их 45 дней."""
+        since, rows, users, before = ps.utcnow() - dt.timedelta(days=days), [], {}, ""
+        for _ in range(pages):
+            r = self.api.get(f"/guilds/{self.gid}/audit-logs?limit=100{before}")
+            got = r.get("audit_log_entries", [])
+            users.update({u["id"]: u for u in r.get("users", [])})
+            rows += [e for e in got if ps.created(e["id"]) > since]
+            if len(got) < 100 or ps.created(got[-1]["id"]) <= since:
+                break
+            before = "&before=" + got[-1]["id"]
+        return rows, users
+
+    def _written(self, uid: str, days: float):
+        """Сколько сообщений человек написал за это время. None: Discord ещё считает."""
+        since = int((ps.utcnow() - dt.timedelta(days=days)).timestamp() * 1000 - 1420070400000) << 22
+        try:
+            r = self.api.get(f"/guilds/{self.gid}/messages/search?author_id={uid}&min_id={since}&limit=1")
+        except da.ApiError:
+            return None
+        return r.get("total_results") if isinstance(r, dict) else None
+
+    def do_team(self, a):
+        """Что делала команда: наказания, удаления, роли. Кто, кого, когда и почему."""
+        self.need()
+        days = 30 if str(a.get("days")) == "30" else 7
+        entries, users = self.fresh(f"audit{days}", 30, lambda: self._audit(days))
+        mine, names = store.read(self.gid).get("roles", {}), {c["id"]: c["name"] for c in self.channels()}
+        crew = {mine[k]: k for k in ("dev", "headmod", "mod", "helper") if mine.get(k)}
+        rows = []
+        for e in entries:
+            act, opt, ch = e["action_type"], e.get("options") or {}, {c["key"]: c for c in e.get("changes") or []}
+            do = {20: "kick", 22: "ban", 23: "unban", 72: "delete", 73: "delete", 74: "pin", 26: "move", 27: "out"}.get(act)
+            extra = {}
+            if act == 24:
+                c = ch.get("communication_disabled_until")
+                if c:
+                    until = c.get("new_value")
+                    do, extra = ("mute", {"until": until}) if until else ("unmute", {})
+                elif "nick" in ch:
+                    do = "nick"
+                else:
+                    do = "voice"
+            elif act == 25:
+                do = "role"
+                extra = {"add": [r["name"] for r in (ch.get("$add") or {}).get("new_value") or []],
+                         "drop": [r["name"] for r in (ch.get("$remove") or {}).get("new_value") or []]}
+            elif act in (10, 11, 12, 13, 14, 15, 30, 31, 32, 1, 40, 41, 42, 50, 51, 52, 60, 61, 62, 140, 141, 142):
+                do = "server"
+                extra = {"action": act, "what": next((c.get("new_value") or c.get("old_value") for c in e.get("changes") or [] if c["key"] == "name"), "")}
+            if not do or not e.get("user_id"):
+                continue
+            t = users.get(e.get("target_id"))
+            rows.append({"id": e["id"], "at": ps.created(e["id"]).isoformat(), "who": e["user_id"], "do": do, "count": int(opt.get("count") or 1),
+                         "target": e.get("target_id") if do != "server" else None, "name": name_of(t) if t else "", "reason": e.get("reason"),
+                         "channel": names.get(opt.get("channel_id")), **extra})
+        ids = {r["who"] for r in rows} | set(store.read(self.gid).get("crew", [])) | {self.guild["owner_id"]}
+        try:
+            ids |= {m["user"]["id"] for m in self.fresh("people", 60, lambda: self.api.get(f"/guilds/{self.gid}/members?limit=1000")) if crew.keys() & set(m["roles"])}
+            full = True
+        except da.ApiError:
+            full = False   # список участников боту не открыт: видно тех, кто уже что-то делал, и принятых через сайт
+        people = []
+        for uid in ids:
+            own = [r for r in rows if r["who"] == uid]
+            try:
+                m = self.fresh("mm" + uid, 120, lambda u=uid: self.api.get(f"/guilds/{self.gid}/members/{u}"))
+            except da.ApiError:
+                m = {"user": users.get(uid) or {"id": uid, "username": "?"}, "roles": [], "gone": True}
+            bot, role = bool(m["user"].get("bot")), next((k for r, k in crew.items() if r in m["roles"]), None)
+            if bot and uid != self.me["id"]:
+                continue
+            n = {k: sum(r["count"] for r in own if r["do"] == k) for k in ("ban", "kick", "mute", "delete", "role")}
+            people.append({"id": uid, "name": name_of(m["user"]), "avatar": m["user"].get("avatar"), "role": role, "me": uid == self.me["id"], "gone": bool(m.get("gone")),
+                           "owner": uid == self.guild["owner_id"], **n, "bare": sum(1 for r in own if r["do"] in PUNISH and not r["reason"]),
+                           "last": own[0]["at"] if own else None, "wrote": None if bot else self.fresh(f"wrote{days}{uid}", 300, lambda u=uid: self._written(u, days) or 0)})
+        people.sort(key=lambda p: (p["me"], not p["owner"], -(p["ban"] + p["kick"] + p["mute"] + p["delete"])))
+        return {"people": people, "rows": rows[:400], "full": full, "days": days}
+
+    def do_said(self, a):
+        """Последние сообщения человека по всему серверу: понять, за что его наказали."""
+        self.need()
+        try:
+            r = self.api.get(f"/guilds/{self.gid}/messages/search?author_id={sid(a.get('id'))}&limit=25&sort_by=timestamp&sort_order=desc")
+        except da.ApiError as e:
+            raise Problem("Discord не дал поискать сообщения. Попробуй через минуту. " + da.explain(e)) from None
+        if "messages" not in r:
+            raise Problem("Discord ещё готовит поиск. Попробуй через минуту.")
+        names = {c["id"]: c["name"] for c in self.channels()} | {t["id"]: t["name"] for t in (r.get("threads") or [])
+                                                                 + self.fresh("active", 8, lambda: self.api.get(f"/guilds/{self.gid}/threads/active"))["threads"]}
+        return {"total": r.get("total_results", 0), "rows": [{"at": ps.created(m["id"]).isoformat(), "text": m.get("content", "")[:500], "files": len(m.get("attachments") or []),
+                "channel": names.get(m["channel_id"], "")} for g in r["messages"] for m in g[:1]]}
+
+    def do_shield(self, a):
+        """Защита сервера: что включено, кто недавно зашёл и что остановил фильтр."""
+        self.need()
+        g = self.api.get(f"/guilds/{self.gid}")
+        rules = self.fresh("rules", 60, lambda: self.api.get(f"/guilds/{self.gid}/auto-moderation/rules"))
+        now, inc = ps.utcnow(), g.get("incidents_data") or {}
+
+        def on(k):
+            v = inc.get(k)
+            return v if v and dt.datetime.fromisoformat(v.replace("Z", "+00:00")) > now else None
+        joins = []
+        if g.get("system_channel_id"):
+            for m in self.fresh("joins", 20, lambda: self.api.get(f"/channels/{g['system_channel_id']}/messages?limit=100")):
+                if m.get("type") == 7:
+                    at, born = ps.created(m["id"]), ps.created(m["author"]["id"])
+                    joins.append({"id": m["author"]["id"], "name": name_of(m["author"]), "at": at.isoformat(), "days": (at - born).days})
+        mine = store.read(self.gid).get("roles", {})
+        strong = [r["name"] for r in self.roles(0) if int(r["permissions"]) & DANGER and not r.get("managed") and r["id"] != self.gid
+                  and r["id"] not in (mine.get("dev"),)]
+        return {"level": g.get("verification_level", 0), "mfa": bool(g.get("mfa_level")), "pictures": g.get("explicit_content_filter") == 2,
+                "rules": [r["name"] for r in rules if r.get("enabled")], "closed": on("invites_disabled_until"), "dms": on("dms_disabled_until"),
+                "joins": joins[:40], "strong": strong, "blocked": self.do_overview({})["blocked"]}
+
+    def do_gate(self, a):
+        """Закрыть вход новым людям и личные сообщения между участниками на время, или открыть обратно."""
+        self.need()
+        hours = float(a.get("hours") or 0)
+        if not 0 <= hours <= 24:
+            raise Problem("Закрыть можно не больше чем на сутки.")
+        until = (ps.utcnow() + dt.timedelta(hours=hours)).isoformat() if hours else None
+        self.api.put(f"/guilds/{self.gid}/incident-actions", {"invites_disabled_until": until, "dms_disabled_until": until})
+        return {"until": until}
 
     def do_log(self, a):
         """Журнал: кто и что менял на сервере."""
