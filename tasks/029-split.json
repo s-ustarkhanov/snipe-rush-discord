@@ -1,0 +1,1 @@
+{"steps":[{"do":"setup"},{"do":"arrange"},{"do":"overview"},{"do":"api","method":"GET","path":"/guilds/{guild}/roles"},{"do":"api","method":"GET","path":"/channels/{#crew.ru}"},{"do":"api","method":"GET","path":"/guilds/{guild}"}]}
