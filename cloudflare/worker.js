@@ -213,7 +213,14 @@ function hands(env, site) {
     },
     painted: (id, color) => paint(env, { [id]: color }),
     roblox: name => look(env, name),
-    about: async id => { const r = await fetch((env.ROBLOX_API || "https://users.roblox.com") + "/v1/users/" + id, { signal: AbortSignal.timeout(6000) }); if (!r.ok) throw new Error("roblox " + r.status); return String((await r.json()).description || ""); },
+    wears: async id => { // отпечаток аватара: что надето и какого цвета
+      const r = await fetch((env.ROBLOX_API || "https://avatar.roblox.com") + `/v1/users/${id}/avatar`, { signal: AbortSignal.timeout(6000) });
+      if (!r.ok) throw new Error("avatar " + r.status);
+      const a = await r.json();
+      if (!Array.isArray(a.assets)) throw new Error("avatar empty");
+      return mark(env, JSON.stringify([a.assets.map(x => x.id).sort(), a.bodyColors || a.bodyColor3s, a.scales])).then(x => x.slice(0, 10));
+    },
+    moved: text => alarm(env, text),
     print: id => mark(env, id),
     memory: async () => { const m = (await own(env, await place(env))).find(m => m.content.startsWith("STATE")); return m ? (await fetch(m.attachments[0].url)).json() : {}; },
     tell: async ({ name, word, lang, thread, secret }) => {
@@ -318,7 +325,7 @@ export default {
     const url = new URL(req.url), p = url.pathname;
     try {
       if (p === "/health") { // достаёт ли сайт до Roblox: проверяем на аккаунте самого Roblox, не чаще раза в минуту
-        if (!health || Date.now() - health.at > 6e4) health = { at: Date.now(), roblox: await look(env, "Roblox").then(async u => u ? (u.face ? "ник и аватар" : "ник без аватара") + ", длина описаний " + (await Promise.all([1, 156, 261, 2, 80254, 21557].map(i => hands(env, "").about(i).then(x => x.length, e => String(e.message))))).join(" ") : "не найден").catch( e => String(e.message).slice(0, 60)) };
+        if (!health || Date.now() - health.at > 6e4) health = { at: Date.now(), roblox: await look(env, "Roblox").then(async u => u ? (u.face ? "ник и аватар" : "ник без аватара") + ", отпечаток " + await hands(env, "").wears(u.id) : "не найден").catch(e => String(e.message).slice(0, 60)) };
         return json({ roblox: health.roblox });
       }
       if (p === "/interactions") return req.method === "POST" ? await pressed(req, env, ctx, url.origin) : new Response("no", { status: 405 });
