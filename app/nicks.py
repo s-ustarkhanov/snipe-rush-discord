@@ -49,7 +49,10 @@ def take(p: Posts, k: str, nick: dict):
     nicks = p.state.setdefault("nicks", {})
     for old in [x for x, v in nicks.items() if x != k and v["id"] == nick["id"]]:
         del nicks[old]
-    nicks[k] = {"id": nick["id"], "name": nick["name"]}
+    # u и l: человека можно искать по нику (cloudflare/seek.js). off: он это отключил, и новый ник ничего не меняет.
+    was = nicks.get(k, {})
+    how = {"off": 1} if was.get("off") else next(({"u": x["u"], "l": x.get("l", "en")} for x in (nick, was) if x.get("u")), {})
+    nicks[k] = {"id": nick["id"], "name": nick["name"], **how}
     for row in p.state.get("owed", {}).pop(k, []):
         _say(p, row, nick)
 
@@ -122,6 +125,15 @@ def collect(p: Posts) -> int:
                 x = json.loads(g[1])
                 take(p, x["k"], x)
                 n += 1
+            f = re.fullmatch(r"(ON|OFF|NO) (\{.*\})", m.get("content", "")) if m["author"].get("bot") else None
+            if f:   # поиск по нику: включил, отключил, отказал кому-то
+                x = json.loads(f[2])
+                was = p.state["nicks"].get(x["k"])
+                if f[1] == "NO":
+                    no = p.state.setdefault("find_no", {}).setdefault(x["k"], [])
+                    no += [x["from"]] if x["from"] not in no else []
+                elif was:
+                    p.state["nicks"][x["k"]] = {"id": was["id"], "name": was["name"], **({"u": x["u"], "l": x["l"]} if f[1] == "ON" else {"off": 1})}
             t = re.fullmatch(r"TRY (\{.*\})", m.get("content", "")) if m["author"].get("bot") else None
             if t:   # Roblox не ответил сайту: проверяем отсюда
                 x = json.loads(t[1])

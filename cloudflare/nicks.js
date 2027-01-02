@@ -1,5 +1,6 @@
 // Ник в Roblox: кнопка, проверка с аватаром и напоминания. Ответы складываем в ветку «ники» внутри bot-data,
 // оттуда их забирает бот: так кнопка не трогает общую память и не спорит с ним за неё.
+import { settings } from "./seek.js";
 const DAY = 864e5, born = id => Number((BigInt(id) >> 22n) + 1420070400000n);
 const T = {
   title: { en: "Your Roblox username", ru: "Твой ник в Roblox" },
@@ -8,6 +9,7 @@ const T = {
   down: { en: () => "Roblox isn't answering right now. Please try again in a minute.", ru: () => "Roblox сейчас не отвечает. Попробуй ещё раз через минуту." },
   wait: { en: n => `Roblox is busy right now. I'll check **${n}** myself within 10 minutes and save it, you don't need to do anything.`, ru: n => `Roblox сейчас занят. Я проверю **${n}** без тебя в течение 10 минут и запомню, ничего делать не нужно.` },
   you: { en: "Is this you?", ru: "Это ты?" },
+  can: { en: "You can turn this off right after.", ru: "Отключить можно сразу после этого." },
   yes: { en: "Yes, that's me", ru: "Да, это я" }, no: { en: "No, another one", ru: "Нет, другой" },
   saved: { en: n => `✅ Saved: **${n}**. Rewards will go to this account. New username? Just press the button again.`, ru: n => `✅ Запомнил: **${n}**. Награды придут на этот аккаунт. Сменишь ник, просто нажми кнопку ещё раз.` },
   taken: { en: n => `**${n}** is already linked to another person here. If it's your account, prove it:\n\n1. Open Roblox and change anything on your avatar, like a shirt or a hat.\n2. Come back within 15 minutes and press **Check**.\n\nYou can change it back afterwards. We never need your password.`,
@@ -56,19 +58,29 @@ async function note(api, h, make) {
   const t = on.find(mine) || (await api.ask(`/channels/${h.data}/threads/archived/public?limit=50`)).threads.find(mine) || (make && await api.call("POST", `/channels/${h.data}/threads`, { name: ROOM, type: 11, auto_archive_duration: 10080 }));
   return h.nicks = t?.id;
 }
-/** Что уже известно: {has(k), asked(k)}. Память бота плюс свежие записи, которые он ещё не забрал. */
+/** Что уже известно: ники, кого можно искать, кто кому отказал. Память бота плюс свежие записи, которые он ещё не забрал. */
 export async function book(api, h) {
-  const [memory, id] = await Promise.all([api.memory(), note(api, h)]), names = { ...(memory.nicks || {}) }, asked = {};
-  for (const m of id ? (await api.ask(`/channels/${id}/messages?limit=100`)).filter(m => m.author.id === h.me).reverse() : []) {
-    const g = /^(NICK|ASK) (\{.*\})$/.exec(m.content);
+  const [memory, id] = await Promise.all([api.memory(), note(api, h)]), names = { ...(memory.nicks || {}) }, asked = {}, seeks = [], no = new Set(Object.entries(memory.find_no || {}).flatMap(([k, v]) => v.map(f => k + f))), done = BigInt(memory.nick_note || 0);
+  const rows = id ? await api.ask(`/channels/${id}/messages?limit=100`) : [];
+  if (rows.length === 100 && Date.now() - born(rows[99].id) < DAY) rows.push(...await api.ask(`/channels/${id}/messages?limit=100&before=${rows[99].id}`));
+  for (const m of rows.filter(m => m.author.id === h.me).reverse()) {
+    const g = /^(NICK|ASK|SEEK|ON|OFF|NO) (\{.*\})$/.exec(m.content);
     if (!g) continue;
-    const x = JSON.parse(g[2]);
-    if (g[1] === "NICK") { for (const k of Object.keys(names)) if (k !== x.k && names[k].id === x.id) delete names[k]; names[x.k] = { id: x.id, name: x.name }; } else for (const k of x.k) asked[k] = born(m.id);
+    const x = JSON.parse(g[2]), old = names[x.k];
+    if (g[1] === "SEEK") { seeks.push({ ...x, at: born(m.id) }); continue; }
+    if (g[1] !== "ASK" && BigInt(m.id) <= done) continue; // бот это уже забрал в память
+    if (g[1] === "NO") no.add(x.k + x.from);
+    else if (g[1] === "ON") { if (old) names[x.k] = { id: old.id, name: old.name, u: x.u, l: x.l }; }
+    else if (g[1] === "OFF") { if (old) names[x.k] = { id: old.id, name: old.name, off: 1 }; }
+    else if (g[1] === "NICK") { for (const k of Object.keys(names)) if (k !== x.k && names[k].id === x.id) delete names[k]; names[x.k] = { id: x.id, name: x.name, ...(old?.off ? { off: 1 } : x.u ? { u: x.u, l: x.l } : old?.u ? { u: old.u, l: old.l } : {}) }; } else for (const k of x.k) asked[k] = born(m.id);
   }
-  return { memory, name: k => names[k]?.name, holder: id => Object.keys(names).find(k => names[k].id === Number(id)), asked: (k, now) => now - (asked[k] || 0) < DAY };
+  return { memory, seeks, refused: (k, from) => no.has(k + from), find: k => names[k]?.off ? false : names[k]?.u ? true : null, // null: ник есть, но про поиск человек не знает
+    open: nick => { const k = Object.keys(names).find(k => names[k].u && names[k].name.toLowerCase() === nick.toLowerCase()); return k && { k, u: names[k].u, l: names[k].l }; },
+    name: k => names[k]?.name, holder: id => Object.keys(names).find(k => names[k].id === Number(id)), asked: (k, now) => now - (asked[k] || 0) < DAY };
 }
-const write = async (api, h, word, x) => api.call("POST", `/channels/${await note(api, h, true)}/messages`, { content: `${word} ${JSON.stringify(x)}`, allowed_mentions: { parse: [] } });
-export const keep = async (api, h, user, u) => write(api, h, "NICK", { k: await api.print(user), id: Number(u.id), name: u.name });
+export const write = async (api, h, word, x) => api.call("POST", `/channels/${await note(api, h, true)}/messages`, { content: `${word} ${JSON.stringify(x)}`, allowed_mentions: { parse: [] } });
+// lang есть, только когда человек указал ник кнопкой и прочитал там про поиск: лишь тогда его можно искать.
+export const keep = async (api, h, user, u, lang) => write(api, h, "NICK", { k: await api.print(user), id: Number(u.id), name: u.name, ...(lang && { u: user, l: lang }) });
 
 // Чей аккаунт: поменять аватар может только хозяин. Описание профиля Roblox с ноября 2026 наружу не отдаёт.
 const stamp = now => Math.floor(now / 6e4).toString(36);
@@ -79,6 +91,11 @@ const prove = (lang, id, name, was, at) => ({ type: 1, components: [{ type: 2, s
 export function nick(it, api, later, h) {
   const [, act, lg, id, name, was, at] = it.data.custom_id.split(":"), lang = lg === "ru" ? "ru" : "en", user = it.member.user.id;
   const edit = body => api.call("PATCH", `/webhooks/${it.application_id}/${it.token}/messages/@original`, { content: "", embeds: [], components: [], allowed_mentions: { parse: [] }, ...body });
+  const done = async on => { // ник записан; если поиск раньше отключали, он так и останется отключён
+    await keep(api, h, user, { id, name }, lang);
+    const s = settings(lang, on);
+    return edit({ content: T.saved[lang](name) + "\n\n" + s.text, components: [s.row] });
+  };
   const fail = () => edit({ content: T.down[lang](), components: [askNick(lang)] });
   if (act === "ask" && it.type === 5) {
     const typed = String((it.data.components?.[0]?.component || {}).value || "").trim().slice(0, 21).replace(/[^\w@ а-яё-]/gi, "");
@@ -91,17 +108,16 @@ export function nick(it, api, later, h) {
         return edit({ content: T.wait[lang](n) });
       }
       if (!u) return edit({ content: T.none[lang](typed.replace(/^@/, "") || "?"), components: [askNick(lang)] });
-      return edit({ embeds: [{ title: T.you[lang], description: `**${u.show}**\n@${u.name}`, url: `https://www.roblox.com/users/${u.id}/profile`, color: 0x7de3ff, ...(u.face && { thumbnail: { url: u.face } }) }],
+      return edit({ content: settings(lang, true).text + " " + T.can[lang], embeds: [{ title: T.you[lang], description: `**${u.show}**\n@${u.name}`, url: `https://www.roblox.com/users/${u.id}/profile`, color: 0x7de3ff, ...(u.face && { thumbnail: { url: u.face } }) }],
         components: [{ type: 1, components: [{ type: 2, style: 3, label: T.yes[lang], emoji: { name: "✅" }, custom_id: `nick:yes:${lang}:${u.id}:${u.name}` }, { type: 2, style: 2, label: T.no[lang], custom_id: "nick:open:" + lang }] }] });
     })().catch(fail));
     return { type: 5, data: { flags: 64 } };
   }
   if (act === "yes" && /^\d+$/.test(id)) {
     later((async () => {
-      const mine = await api.print(user), who = (await book(api, h)).holder(id);
+      const mine = await api.print(user), b = await book(api, h), who = b.holder(id);
       if (who && who !== mine) return edit({ content: T.taken[lang](name), components: [prove(lang, id, name, await api.wears(id), stamp(Date.now()))] });
-      await keep(api, h, user, { id, name });
-      return edit({ content: T.saved[lang](name) });
+      return done(b.find(mine) !== false);
     })().catch(fail));
     return { type: 6 };
   }
@@ -110,8 +126,7 @@ export function nick(it, api, later, h) {
       if (Date.now() / 6e4 - parseInt(at, 36) > 16) return edit({ content: T.late[lang](), components: [askNick(lang)] });
       if (await api.wears(id) === was) return edit({ content: T.nope[lang](), components: [prove(lang, id, name, was, at)] });
       await api.moved(`🏷️ Ник **${name}** в Roblox перешёл к <@${user}>: человек доказал, что аккаунт его.`).catch(() => {});
-      await keep(api, h, user, { id, name });
-      return edit({ content: T.saved[lang](name) });
+      return done((await book(api, h)).find(await api.print(user)) !== false);
     })().catch(fail));
     return { type: 6 };
   }

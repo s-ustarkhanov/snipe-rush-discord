@@ -1,10 +1,16 @@
 color: 7DE3FF
-forms: nick
+forms: nick seek me
 === RU: 🏷️ Твой ник в Roblox
 Нажми кнопку и впиши свой **ник в Roblox**. Бот найдёт тебя и покажет аватар, останется нажать «Да, это я». Если мы решим тебя наградить, награда придёт в игре на этот ник.
+
+**🔎 Найти, знакомых по игре**
+Нажми «Найти игрока» и впиши его ник. Если человек здесь, он получит запрос и сам решит, знакомиться ли. Его Discord без согласия никто не увидит. Не хочешь, чтобы искали тебя? Отключи в «Настройках поиска».
 
 Сменился ник? Нажми ещё раз. Пароль и код из почты никому не нужны: кто их просит, тот обманщик.
 === EN: 🏷️ Your Roblox username
 Press the button and type your **Roblox username**. The bot finds you and shows your avatar, then you press "Yes, that's me". If we decide to reward you, it goes to that account in the game.
+
+**🔎 Find someone you played with**
+Press "Find a player" and type their username. If they are here, they get a request and decide. Nobody sees their Discord without a yes. Don't want to be found? Turn it off in "Search settings".
 
 Changed your name? Press it again. Nobody needs your password or email code: anyone asking for them is a scammer.

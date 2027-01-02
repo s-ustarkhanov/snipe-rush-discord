@@ -1,6 +1,7 @@
 // Сервер пульта в Cloudflare: вход по коду, дорога к Discord с токеном бота и посты по расписанию минута в минуту.
 import { interact, raid, signed } from "./forms.js";
 import { nick, nickForm, nudge, look, calm } from "./nicks.js";
+import { seek, seekForm } from "./seek.js";
 import { room, sweep } from "./rooms.js";
 const API = "https://discord.com/api/v10";
 const UA = "DiscordBot (https://discord.com/developers/docs, 1.0) snipe-rush-panel";
@@ -247,6 +248,13 @@ async function pressed(req, env, ctx, site) {
     if (it.data.custom_id.startsWith("nick:open:")) return json(nickForm(it.data.custom_id.endsWith("ru") || it.locale === "ru" ? "ru" : "en")); // анкету открываем сразу: Discord ждёт три секунды
     const h = await place(env);
     if (it.guild_id === h.gid) return json(nick(it, api, later, h));
+  }
+  if (String(it.data?.custom_id).startsWith("seek:") && it.member) {
+    const ru = it.locale === "ru" || it.data.custom_id.endsWith("ru");
+    if (it.data.custom_id.startsWith("seek:new:")) return json(seekForm(ru ? "ru" : "en"));
+    if (it.data.custom_id === "seek:me:en" && ru) it.data.custom_id = "seek:me:ru";
+    const h = await place(env);
+    if (it.guild_id === h.gid) return json(seek(it, api, later, h));
   }
   return json(await interact(it, api, later));
 }
