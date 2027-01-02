@@ -41,6 +41,8 @@ ROLES = [  # ключ, название, цвет, отдельно в спис�
     ("headmod", "⚔️ Head Moderator", 0x2FA36B, True, False, HEADMOD),
     ("mod", "🛡️ Moderator", 0x4CC38A, True, False, MOD),
     ("helper", "🤝 Helper", 0x5BC8FF, True, False, 0),
+    ("crew-ru", "Team RU", 0, False, False, 0),   # пускают в закрытую папку своей команды, власти не дают
+    ("crew-en", "Team EN", 0, False, False, 0),
     ("vip", "💎 VIP", 0x7DE3FF, True, False, BIT["STREAM"]),
     ("clip", "🎬 Clip of the Week", 0xFF7A3C, True, False, 0),
     ("winner", "🥇 Winner", 0xF1C40F, True, False, 0),
@@ -81,11 +83,12 @@ PER_LANG = [
     ("ideas", "💡・идеи", "💡・ideas", FORUM, "open", 60),
     ("help", "🛟・жалобы", "🛟・help", TEXT, "forms", 0),
     ("team", "📋・набор-в-команду", "📋・join-the-team", TEXT, "secret", 0),
+    ("boosts", "💜・бусты", "💜・boosts", TEXT, "read", 0),
     ("rooms", "🚪・создать-комнату", "🚪・create-a-room", TEXT, "read", 0),
     ("lounge", "🎙️ Общалка", "🎙️ Lounge", VOICE, "open", 0),
     ("voice", "🔊 Отряд", "🔊 Squad", VOICE, "open", 0),
 ]
-SEATS = {"lounge": 20, "voice": 5}
+SEATS = {"lounge": 20, "voice": 5, "crewvoice": 20}
 # ключ, название, тип, категория, доступ, медленный режим
 CHANNELS = [
     ("cat-info", "🎯 SNIPE RUSH", CATEGORY, None, "open", 0),
@@ -100,11 +103,15 @@ for _n, _lang, _title in ((2, "en", "ENGLISH"), (1, "ru", "РУССКИЙ")):   
 CHANNELS += [
     ("cat-staff", "🔒 STAFF", CATEGORY, None, "staff", 0),
     ("staff", "🔒・staff", TEXT, "cat-staff", "staff", 0),
-    ("crew", "🤝・team-chat", TEXT, "cat-staff", "crew", 0),   # вся команда, хелперы тоже
     ("prizes", "🎁・prizes", TEXT, "cat-staff", "staff", 0),
-    ("modlog", "🚨・automod-log", TEXT, "cat-staff", "staff", 0),
+    ("modlog", "🚨・automod-log", TEXT, "cat-staff", "log", 0),
     ("bot-data", "🤖・bot-data", TEXT, "cat-staff", "bot", 0),   # память бота и посты по расписанию
 ]
+# Своя закрытая папка у каждой администрации: русской и английской.
+for _lang, _folder, _chat, _voice in (("ru", "🤝 КОМАНДА", "🤝・чат-команды", "🎙️ Голосовая команды"), ("en", "🤝 TEAM", "🤝・team-chat", "🎙️ Team voice")):
+    CHANNELS += [(f"cat-crew.{_lang}", _folder, CATEGORY, None, f"crew.{_lang}", 0), (f"crew.{_lang}", _chat, TEXT, f"cat-crew.{_lang}", f"crew.{_lang}", 0),
+                 (f"crewvoice.{_lang}", _voice, VOICE, f"cat-crew.{_lang}", f"crew.{_lang}", 0)]
+CLOSED = ("staff", "log", "bot", "crew.ru", "crew.en")   # обычные участники этого не видят
 _TAGS = {  # по-русски, по-английски, эмодзи, ставит только команда
     "entries": [("Клип", "Clip", "🎬", False), ("Арт", "Art", "🎨", False), ("Карта", "Map", "🗺️", False),
                 ("Победитель", "Winner", "🥇", True)],
@@ -161,6 +168,8 @@ class Builder:
         for k in ("channels", "roles", "messages", "automod", "once", "posts"):
             self.state.setdefault(k, {})
         self.notes = []   # что осталось сделать человеку
+        if "crew" in self.state["channels"]:   # раньше чат команды был один, теперь это чат английской
+            self.state["channels"].setdefault("crew.en", self.state["channels"].pop("crew"))
 
     def save(self):
         store.write(self.gid, self.state)
@@ -256,6 +265,9 @@ class Builder:
                 if int(self.live_roles[rid]["permissions"]) != want:
                     r = self.live_roles[rid] = self.api.patch(f"{base}/{rid}", {"permissions": str(want)}, REASON)
                     self.say(f"  ~ права роли «{r['name']}»")
+        if not self.guild.get("premium_progress_bar_enabled"):
+            self.guild = self.api.patch(f"/guilds/{self.gid}", {"premium_progress_bar_enabled": True}, REASON)
+            self.say("  + полоска бустов в списке каналов")
         mod, helper = self.crew("mod"), self.crew("helper")
         if mod and helper:
             at, now = self.live_roles[mod[0]]["position"], self.live_roles[helper[0]]["position"]
@@ -266,8 +278,13 @@ class Builder:
                 self.say("  ~ порядок ролей")
         for key, _, _, _, access, _ in CHANNELS:
             c = self.live.get(self.state["channels"].get(key))
-            if c and access in ("staff", "crew", "forms", "secret"):
+            if c and access in CLOSED[:2] + CLOSED[3:] + ("forms", "secret"):
                 have = {o["id"]: (int(o["allow"]), int(o["deny"])) for o in c.get("permission_overwrites", [])}
+                want = {o["id"] for o in self.overwrites(access)}
+                for rid in self.crew("mod", "helper"):   # раньше модераторов пускали во все служебные каналы
+                    if access in CLOSED and rid in have and rid not in want:
+                        self.api.call("DELETE", f"/channels/{c['id']}/permissions/{rid}", reason=REASON)
+                        self.say(f"  ~ доступ к «{c['name']}»")
                 for o in self.overwrites(access):   # чужие права в канале остаются
                     if have.get(o["id"]) != (int(o["allow"]), int(o["deny"])):
                         self.api.put(f"/channels/{c['id']}/permissions/{o['id']}", {k: int(o[k]) for k in ("type", "allow", "deny")}, REASON)
@@ -288,17 +305,17 @@ class Builder:
                 out += [{"id": r, "type": 0, "allow": 0, "deny": bits("MANAGE_THREADS")} for r in self.crew("headmod", "mod")]
         elif access == "bot":   # видят только владелец и администраторы
             ev["deny"] = bits("VIEW_CHANNEL")
-        elif access in ("staff", "crew"):
+        elif access in CLOSED:
             ev["deny"] = bits("VIEW_CHANNEL")
             out += [{"id": r, "type": 0, "deny": 0, "allow": bits(
                 "VIEW_CHANNEL", "SEND_MESSAGES", "READ_MESSAGE_HISTORY", "EMBED_LINKS", "ATTACH_FILES")}
-                for r in self.crew("dev", "headmod", "mod", *(["helper"] if access == "crew" else []))]
+                for r in self.crew("dev", "headmod", *({"staff": [], "log": ["mod"]}.get(access) or [access.replace(".", "-")]))]
         return [dict(o, allow=str(o["allow"]), deny=str(o["deny"])) for o in out]
 
     def channel(self, key):
         i, (_, name, typ, parent, access, slow) = next((i, c) for i, c in enumerate(CHANNELS) if c[0] == key)
         lang = key.partition(".")[2]
-        if lang and lang not in self.st.langs or key == "start.ru" and not self.st.english or key.partition(".")[0] in ("voice", "lounge", "rooms") and not self.st.voice:
+        if lang and lang not in self.st.langs or key == "start.ru" and not self.st.english or key.partition(".")[0] in ("voice", "lounge", "rooms", "crewvoice") and not self.st.voice:
             return
         cid = self.state["channels"].get(key)
         if cid in self.live:
@@ -313,7 +330,7 @@ class Builder:
             return next((c for c in self.live.values() if norm(c["name"]) == norm(name) and c["type"] in kinds), None)
 
         c = find()
-        if c and access in ("staff", "crew", "bot") and not self._hidden(c):
+        if c and access in CLOSED and not self._hidden(c):
             raise TextError(f"На сервере уже есть канал «{name}», и его видят все. Переименуй его или закрой, "
                             "а потом запусти ещё раз: туда пойдут служебные сообщения.")
         if not c:
@@ -513,6 +530,12 @@ class Builder:
                         continue
                     old = None
             else:
+                if old and key.startswith("crew-"):   # памятка переехала в чат своей команды, прежнюю копию бот убирает
+                    try:
+                        self.api.call("DELETE", f"/channels/{old['channel']}/messages/{old['id']}", reason=REASON)
+                    except ApiError as e:
+                        if e.status != 404:
+                            raise
                 old = None
             if old and old["hash"] == h:
                 continue
@@ -723,7 +746,7 @@ class Builder:
         self.live = {c["id"]: c for c in self.api.get(f"/guilds/{self.gid}/channels")}
         want = [(k, n, a) for k, n, _, _, a, _ in CHANNELS if self.state["channels"].get(k)]
         missing = [n for k, n, _ in want if self.state["channels"][k] not in self.live]
-        exposed = [n for k, n, a in want if a in ("staff", "crew", "bot") and self.state["channels"][k] in self.live
+        exposed = [n for k, n, a in want if a in CLOSED and self.state["channels"][k] in self.live
                    and not self._hidden(self.live[self.state["channels"][k]])]
         for n in exposed:
             self.notes.append(f"ВАЖНО: «{n}» видят все участники. Закрой его: Настроить канал → Права доступа.")

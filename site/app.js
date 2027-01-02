@@ -64,7 +64,7 @@ function engine() {
   return me;
 }
 // Пока мотор заводится, показываем то, что видели в прошлый раз, а потом обновляем.
-const READS = new Set(["status", "names", "overview", "threads", "clips", "prizes", "contest", "queue", "recent", "plan", "team", "shield", "people", "log", "earned", "bans"]);
+const READS = new Set(["status", "names", "overview", "threads", "clips", "prizes", "contest", "queue", "recent", "plan", "team", "shield", "people", "log", "earned", "bans", "events"]);
 const memo = (name, args) => "c:" + name + JSON.stringify(args);
 const forget = () => Object.keys(localStorage).filter(k => k.startsWith("c:")).forEach(k => localStorage.removeItem(k));
 async function api(name, args = {}, from = main) {
@@ -73,9 +73,9 @@ async function api(name, args = {}, from = main) {
     const r = await fetch("/api/" + name, { method: "POST", headers: { "Content-Type": "application/json", "X-Key": local }, body: JSON.stringify(args) });
     const v = await r.json(); a = r.ok ? { ok: true, result: v } : { ok: false, error: v.error };
   } else {
-    if (from === main && !main.up && READS.has(name)) { const old = localStorage.getItem(memo(name, args)); if (old) { S.old = true; return JSON.parse(old); } }
+    if (from === main && !main.up && READS.has(name) && !args.do) { const old = localStorage.getItem(memo(name, args)); if (old) { S.old = true; return JSON.parse(old); } }
     await from.ready; a = await from.call(name, args);
-    if (a.ok && READS.has(name)) try { const v = JSON.stringify(a.result); if (v.length < 3e5) localStorage.setItem(memo(name, args), v); } catch { forget(); }
+    if (a.ok && READS.has(name) && !args.do) try { const v = JSON.stringify(a.result); if (v.length < 3e5) localStorage.setItem(memo(name, args), v); } catch { forget(); }
   }
   if (a.ok) return a.result;
   if (a.login) { enter(); throw Object.assign(new Error(a.error), { login: true }); }
@@ -242,7 +242,7 @@ const loading = title => show(head(title), h("div.grid.g4.ghosts", {}, [1, 2, 3,
 
 const VIEWS = {
   home: ["🏠", "Обзор", home], help: ["🛟", "Жалобы", (...a) => threads("help", ...a)], apps: ["📋", "Заявки", (...a) => threads("team", ...a)], bugs: ["🐞", "Баги и идеи", (...a) => threads("bugs", ...a)], chats: ["💬", "Чаты", chats],
-  posts: ["📣", "Посты", posts], clips: ["🎬", "Клипы и конкурсы", clips], people: ["👥", "Люди", people], crew: ["👮", "Команда", crew], shield: ["🛡️", "Защита", shield], channels: ["🗂", "Каналы и роли", channels], log: ["📜", "Журнал", journal] };
+  posts: ["📣", "Посты", posts], clips: ["🎬", "Клипы и конкурсы", clips], people: ["👥", "Люди", people], crew: ["👮", "Команда", crew], shield: ["🛡️", "Защита", shield], events: ["📅", "События", events], channels: ["🗂", "Каналы и роли", channels], log: ["📜", "Журнал", journal] };
 async function go(id, ...a) {
   leave(); leave = () => {}; page = id; go.args = a; side(); main$.scrollTop = 0;
   if (!local) history.replaceState(null, "", "#" + id);
@@ -277,7 +277,7 @@ async function home() {
       h("div.grid.g4", {}, stat(o.help.open, "Жалобы", o.help.waiting.length ? many(o.help.waiting.length, "ждёт ответа", "ждут ответа", "ждут ответа") : o.help.open ? "все с ответом" : "новых нет", ["help"], o.help.waiting.length),
         stat(o.bugs.open, "Баги", o.bugs.waiting.length ? many(o.bugs.waiting.length, "без ответа", "без ответа", "без ответа") : o.bugs.open ? "все с ответом" : "новых нет", ["bugs"], o.bugs.waiting.length),
         stat(o.ideas.open, "Идеи", o.ideas.waiting.length ? many(o.ideas.waiting.length, "без ответа", "без ответа", "без ответа") : o.ideas.open ? "все с ответом" : "новых нет", ["bugs"], o.ideas.waiting.length),
-        stat(o.blocked.length, "Остановил фильтр", "за 7 дней", ["shield"])),
+        stat(o.blocked.length, "Остановил фильтр", "за 7 дней", ["shield"])), boostBar(),
       h("div.grid.g2", { style: "margin-top:16px" },
         h("div.card", {}, h("h2", {}, "Ждут твоего ответа"), wait.length ? wait.map(t => h("button.item", { type: "button", onclick: () => go({ help: "help", team: "apps" }[t.kind] || "bugs", t.id, t.kind) }, h("b", {}, { help: "", team: "", bugs: "🐞 ", ideas: "💡 " }[t.kind] + t.name), h("p", {}, `${t.last.author}: ${t.last.text || "вложение"}`), h("p", {}, `${t.lang.toUpperCase()}, ${when(t.at)}`))) : none("Всё отвечено", "Новые жалобы, заявки, баги и идеи появятся здесь.")),
         h("div.card", {}, h("h2", {}, "Ближайшие посты"), o.queue.length ? o.queue.map(q => h("div.line", {}, h("div.grow", {}, h("b", {}, (q.en.title || q.ru.title) || "Без заголовка"), h("div.sub", {}, `${keyName[q.channel]}, ${when(q.at)}${q.repeat ? ", повтор" : ""}`)))) : none("Ничего не запланировано", "Запланированный пост выйдет сам, даже если пульт закрыт."),
@@ -287,6 +287,11 @@ async function home() {
         h("div.card", {}, h("h2", {}, "Что остановил фильтр"), o.blocked.length ? o.blocked.map(b => h("div.line", {}, h("div.grow", {}, h("b", {}, b.name), h("div.sub.text", {}, b.text || b.rule)), btn("Открыть", () => person(b.user), "sm"))) : none("Нарушений нет", "Мат, спам и чужие приглашения бот удаляет сам."))));
   }
   await draw(); const t = setInterval(() => document.hidden || draw().catch(() => {}), 45000); leave = () => clearInterval(t);
+}
+
+function boostBar() {
+  const n = S.status.guild.boosts || 0, next = [2, 7, 14].find(x => x > n), level = [2, 7, 14].filter(x => n >= x).length;
+  return h("button.card.boost", { type: "button", onclick: () => go("chats", S.names.keys["boosts.ru"]) }, h("b", {}, `💜 Бусты: ${n}`), h("div.track", {}, h("i", { style: `width:${next ? Math.max(3, n / next * 100) : 100}%` })), h("span.sub", {}, next ? `до уровня ${level + 1} ещё ${next - n}` : "самый высокий уровень"));
 }
 
 // ---------------------------------------------------------------- жалобы, баги, идеи
@@ -442,8 +447,8 @@ async function person(id) {
   function draw() {
     if (p.gone) return body.replaceChildren(h("p", {}, "Этого человека уже нет на сервере."), btn("Заблокировать, чтобы не вернулся", () => ask("Заблокировать?", p.name + " не сможет вернуться.", "Заблокировать", { do: "ban" }, "Заблокирован"), "red"));
     const has = r => p.roles.includes(r.id), top = Math.max(...S.names.roles.filter(r => r.managed).map(r => r.position), 0);
-    const flip = r => async () => { const on = !has(r), set = async () => { p = (await api("role", { id, role: r.id, on })).person; toast(on ? "Роль выдана: " + r.name : "Роль снята: " + r.name); draw(); }; if (on && /develop|админ|admin|moder|head/i.test(r.name)) return sure("Выдать " + r.name + "?", `${p.name} получит власть на сервере: сможет удалять чужое и наказывать людей. Выдавай только тем, кому доверяешь.`, "Выдать", set, "main"); await set(); };
-    const quick = S.names.roles.filter(r => /VIP|Helper|Moderator|Developer|Tester|Creator/i.test(r.name) && !/Head/i.test(r.name)).sort((a, b) => a.position - b.position);
+    const flip = r => async () => { const on = !has(r), set = async () => { p = (await api("role", { id, role: r.id, on })).person; toast(on ? "Роль выдана: " + r.name : "Роль снята: " + r.name); if (on && /Helper|Moderator/.test(r.name) && !S.names.roles.some(x => /^Team (RU|EN)$/.test(x.name) && p.roles.includes(x.id))) toast("Добавь ещё Team RU или Team EN: так человек увидит чат своей команды."); draw(); }; if (on && /develop|админ|admin|moder|head/i.test(r.name)) return sure("Выдать " + r.name + "?", `${p.name} получит власть на сервере: сможет удалять чужое и наказывать людей. Выдавай только тем, кому доверяешь.`, "Выдать", set, "main"); await set(); };
+    const quick = S.names.roles.filter(r => /VIP|Helper|Moderator|Developer|Tester|Creator|^Team (RU|EN)$/i.test(r.name) && !/Head/i.test(r.name)).sort((a, b) => a.position - b.position);
     const said = h("div", {}, btn("Показать, что писал", async () => { const r = await api("said", { id }); said.replaceChildren(h("h3", { style: "margin:0 0 8px" }, `Последнее, всего сообщений: ${r.total}`), ...(r.rows.length ? r.rows.map(m => h("div.line", {}, h("div.grow", {}, h("div.text", {}, m.text || (m.files ? "📎 вложение" : "пост")), h("div.sub", {}, `${m.channel}, ${when(m.at)}`)))) : [h("p.sub", {}, "Сообщений нет или их удалили.")])); }, "sm"));
     const prize = h("input", { type: "text", placeholder: "VIP и 5000 монет", value: "VIP" }), nick = h("input", { type: "text", placeholder: "ник в Roblox", value: p.nick || "" });
     body.replaceChildren(h("div.row", {}, ava(p), h("div.grow", {}, h("b", {}, p.login), h("div.sub", {}, `На сервере с ${p.joined ? date(p.joined) : "?"}, аккаунт создан ${date(p.created)}`)), p.owner && h("span.pill.wait", {}, "владелец"), p.muted && h("span.pill.bad", {}, "тайм-аут до " + when(p.muted))),
@@ -459,13 +464,14 @@ async function person(id) {
 
 const RANK = { dev: "👑 Developer", headmod: "⚔️ Старший модератор", mod: "🛡️ Модератор", helper: "🤝 Хелпер" };
 const DID = { ban: ["🔨", "Бан"], kick: ["👢", "Выгнал"], mute: ["⏳", "Тайм-аут"], delete: ["🗑", "Удалил сообщения"], unban: ["🕊", "Снял бан"], unmute: ["🕊", "Снял тайм-аут"], role: ["🎖", "Роли"], nick: ["🏷", "Сменил ник"], voice: ["🎙", "Звук в голосовом"], out: ["🎙", "Отключил от голосового"], move: ["🎙", "Перенёс в голосовом"], pin: ["📌", "Закрепил"], server: ["⚙️", "Сервер"] };
-async function crew(days = "7", who = "", what = "") {
-  const bar = tabs([["7", "За неделю"], ["30", "За месяц"]], String(days), d => go("crew", d, who, what));
+async function crew(days = "7", who = "", what = "", side = "") {
+  const bar = [tabs([["", "Все"], ["ru", "Русская"], ["en", "Английская"]], side, s => go("crew", days, "", what, s)), tabs([["7", "За неделю"], ["30", "За месяц"]], String(days), d => go("crew", d, who, what, side)), btn("Написать команде", crewSay, "main")];
   if (crew.days !== days) { crew.data = null; crew.days = days; }
   show(head("Команда", "Кто что делал и за что наказывал", bar), h("div.card", {}, none("Считаю", "Смотрю журнал Discord.")));
   const d = crew.data = await api("team", { days }); if (!still("crew")) return;
   const name = id => { const p = d.people.find(p => p.id === id); return p ? p.me ? "Ты через сайт или бот" : p.name : "?"; }, punish = r => ["ban", "kick", "mute"].includes(r.do);
-  const rows = d.rows.filter(r => (!who || r.who === who) && (!what ? who || r.do !== "server" || !d.people.find(p => p.id === r.who)?.me : (what === "bare" ? punish(r) && !r.reason : what === "punish" ? punish(r) : r.do === what)));
+  const team = d.people.filter(p => !side || p.langs.includes(side)), mine = new Set(team.map(p => p.id));
+  const rows = d.rows.filter(r => mine.has(r.who) && (!who || r.who === who) && (!what ? who || r.do !== "server" || !d.people.find(p => p.id === r.who)?.me : (what === "bare" ? punish(r) && !r.reason : what === "punish" ? punish(r) : r.do === what)));
   const cell = (n, t, hot) => h("div", { style: "min-width:0" }, h("b", { style: `font-size:19px${hot && n ? ";color:var(--gold)" : ""}` }, n ?? "…"), h("div.sub", { style: "font-size:12px" }, t));
   const undo = r => r.do === "ban" && !d.rows.some(x => x.do === "unban" && x.target === r.target && x.at > r.at) ? btn("Снять бан", () => sure("Снять бан?", `${r.name || "Игрок"} сможет вернуться на сервер.`, "Снять", async () => { await api("punish", { id: r.target, do: "unban" }); toast("Бан снят"); go("crew", days, who, what); }, "main"), "sm")
     : r.do === "mute" && new Date(r.until) > new Date() && !d.rows.some(x => x.do === "unmute" && x.target === r.target && x.at > r.at) ? btn("Снять тайм-аут", async () => { await api("punish", { id: r.target, do: "unmute" }); toast("Тайм-аут снят"); go("crew", days, who, what); }, "sm") : null;
@@ -474,11 +480,32 @@ async function crew(days = "7", who = "", what = "") {
         r.do === "role" && [r.add?.length > 0 && h("span", {}, " выдал(а) ", h("b", {}, r.add.join(", "))), r.drop?.length > 0 && h("span", {}, " снял(а) ", h("b", {}, r.drop.join(", ")))], r.do === "mute" && ` до ${when(r.until)}`),
       h("div.sub", {}, when(r.at), punish(r) && (r.reason ? ", причина: " + r.reason : [", ", h("span.pill.bad", {}, "без причины")]))),
     r.target && /ban|mute|kick|delete|role/.test(r.do) && btn("Игрок", () => person(r.target), "sm"), undo(r));
-  main$.replaceChildren(main$.firstChild, h("div.grid.g2", {}, d.people.map(p => h("div.card", { style: who === p.id ? "border-color:var(--gold)" : "" },
-      h("div.row", {}, ava(p), h("div.grow", {}, h("b", {}, p.me ? "Ты через сайт или бот" : p.name), h("div.sub", {}, p.owner ? "👑 Владелец сервера" : p.me ? "Всё, что сделано с этого сайта" : p.gone ? "уже не на сервере" : RANK[p.rank] || "роли в команде нет", p.last && `, последнее действие ${when(p.last)}`)), btn(who === p.id ? "Показать всех" : "Что делал", () => go("crew", days, who === p.id ? "" : p.id, ""), "sm"), !p.me && btn("Карточка", () => person(p.id), "sm")),
+  main$.replaceChildren(main$.firstChild, h("div.grid.g2", {}, team.length ? null : h("div.card", {}, none("Здесь пока никого", side === "ru" ? "Прими человека в «Заявках» или выдай ему роль Team RU в «Людях»." : "Прими человека в «Заявках» или выдай ему роль Team EN в «Людях».")), team.map(p => h("div.card", { style: who === p.id ? "border-color:var(--gold)" : "" },
+      h("div.row", {}, ava(p), h("div.grow", {}, h("b", {}, p.me ? "Ты через сайт или бот" : p.name), h("div.sub", {}, p.owner ? "👑 Владелец сервера" : p.me ? "Всё, что сделано с этого сайта" : p.gone ? "уже не на сервере" : RANK[p.rank] || "роли в команде нет", p.langs.length > 0 && " · " + p.langs.map(x => x.toUpperCase()).join(" и "), p.last && `, последнее действие ${when(p.last)}`)), btn(who === p.id ? "Показать всех" : "Что делал", () => go("crew", days, who === p.id ? "" : p.id, ""), "sm"), !p.me && btn("Карточка", () => person(p.id), "sm")),
       h("div", { style: "margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:10px 6px" }, cell(p.ban, "баны"), cell(p.kick, "выгнал"), cell(p.mute, "тайм-ауты"), cell(p.delete, "удалил"), cell(p.role, "роли"), cell(p.bare, "без причин", true), !p.me && cell(p.wrote, "написал"))))),
     h("div.card", { style: "margin-top:16px" }, h("h2", {}, who ? name(who) : "Все действия", h("span.grow"), choose([["", "Всё"], ["punish", "Наказания"], ["bare", "Без причины"], ["delete", "Удаления"], ["role", "Роли"], ["server", "Сервер"]], what, v => go("crew", days, who, v))), rows.length ? rows.slice(0, 200).map(line) : none("Ничего нет", "За это время таких действий не было.")),
     h("p.sub", {}, "Discord хранит журнал 45 дней. Кто и сколько сообщений удалил, видно, а сам удалённый текст Discord не отдаёт.", !d.full && " Чтобы видеть всех модераторов, даже тех, кто ничего не делал, открой раздел «Люди» и разреши боту показать список."));
+}
+
+function crewSay() {
+  const ru = h("textarea", { placeholder: "Текст для русской команды", style: "min-height:90px" }), en = h("textarea", { placeholder: "Text for the English team", style: "min-height:90px" }); let call = true;
+  modal("Написать команде", h("div", {}, h("label.f", {}, "Русская администрация"), ru, h("label.f", { style: "margin-top:12px" }, "Английская администрация"), en, h("div", { style: "margin-top:12px" }, check("Позвать всех: придёт уведомление", true, v => call = v))),
+    [["Отправить", async () => { const r = await api("crew_say", { ru: ru.value, en: en.value, call }); toast(r.sent > 1 ? "Отправлено обеим командам" : "Отправлено"); }, "main"]]);
+}
+
+// ---------------------------------------------------------------- события
+
+async function events() {
+  loading("События"); const { rows } = await api("events"); if (!still("events")) return;
+  show(head("События", "Общие игры: Discord напомнит тем, кто нажал «Интересно»", btn("Новое событие", eventNew, "main")), h("div.card", {}, rows.length ? rows.map(e => h("div.line", {}, h("span", { style: "font-size:22px" }, "📅"), h("div.grow", {}, h("b", {}, e.name), e.live && h("span.pill.ok", { style: "margin-left:8px" }, "идёт"), h("div.sub", {}, `${when(e.at)}${e.weekly ? ", каждую неделю" : ""}, ${chan(e.channel)?.name || "голосовая"}, интересно: ${e.count}`)),
+    btn("Удалить", () => sure("Удалить событие?", `«${e.name}» пропадёт у всех, напоминание не придёт.`, "Удалить", async () => { await api("events", { do: "delete", id: e.id }); toast("Событие удалено"); go("events"); }), "sm red"))) : none("Событий пока нет", "Назначь общую игру на одно и то же время каждую неделю: людям проще запомнить и вернуться.")));
+}
+function eventNew() {
+  const f = (v, big) => big ? h("textarea", { value: v, style: "min-height:70px" }) : h("input", { type: "text", value: v, maxLength: 100 }), d = new Date(Date.now() + 864e5); d.setHours(20, 0, 0, 0);
+  const ru = f("🎮 Играем вместе"), rt = f("Собираемся в голосовой и играем все вместе. Приходи с друзьями!", 1), en = f("🎮 Game night"), et = f("Meet in voice and play together. Bring your friends!", 1); let weekly = true;
+  const day = h("input", { type: "date", value: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` }), time = h("input", { type: "time", value: "20:00" });
+  modal("Новое событие", h("div", {}, h("div.row", {}, h("div", {}, h("label.f", {}, "День"), day), h("div", {}, h("label.f", {}, "Время, твоё"), time), check("Каждую неделю", true, v => weekly = v)), h("label.f", { style: "margin-top:12px" }, "По-русски"), ru, h("div", { style: "height:6px" }), rt, h("label.f", { style: "margin-top:12px" }, "По-английски"), en, h("div", { style: "height:6px" }), et, h("p.sub", {}, "Оставь название пустым, если для этого языка событие не нужно. Каждый увидит время в своём часовом поясе.")),
+    [["Создать", async () => { await api("events", { do: "create", at: new Date(`${day.value}T${time.value}`).toISOString(), weekly, image: "ready:evening.jpg", ru: { title: ru.value, text: rt.value }, en: { title: en.value, text: et.value } }); toast("Событие создано"); go("events"); }, "main"]], true);
 }
 
 // ---------------------------------------------------------------- защита

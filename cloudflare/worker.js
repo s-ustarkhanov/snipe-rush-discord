@@ -28,13 +28,13 @@ const ask = async (env, path) => {
 const post = (env, path, body) => discord(env, "POST", path, JSON.stringify(body), { "Content-Type": "application/json" });
 
 async function place(env) {
-  if (!home) {
+  if (!home || Date.now() - home.at > 6e5) { // каналы могли добавить или переименовать
     const [{ id: me }, [{ id: gid }]] = await Promise.all([ask(env, "/users/@me"), ask(env, "/users/@me/guilds")]);
     const [all, g] = await Promise.all([ask(env, `/guilds/${gid}/channels`), ask(env, `/guilds/${gid}`)]), find = n => all.find(c => c.type === 0 && c.name.endsWith(n))?.id;
     const data = find("bot-data");
     if (!data) throw new Error("no bot-data");
-    home = { me, gid, data, owner: g.owner_id, joins: g.system_channel_id, log: find("automod-log"), staff: find("staff"),
-      crew: g.roles.filter(r => !r.managed && r.id !== gid && BigInt(r.permissions) >> 13n & 1n).map(r => r.id) };
+    home = { at: Date.now(), me, gid, data, owner: g.owner_id, joins: g.system_channel_id, log: find("automod-log"), crew: { ru: find("чат-команды"), en: find("team-chat") }, boosts: { ru: find("бусты"), en: find("boosts") },
+      power: g.roles.filter(r => !r.managed && r.id !== gid && BigInt(r.permissions) >> 13n & 1n).map(r => r.id) };
   }
   return home;
 }
@@ -138,7 +138,7 @@ async function first(env) {
     ask(env, g + "/threads/active"), own(env, h).then(async ms => { const m = ms.find(m => m.content.startsWith("STATE")); return m ? (await fetch(m.attachments[0].url)).json() : {}; })]);
   const keys = memory.channels || {}, off = (c, bit) => (c.permission_overwrites || []).some(o => o.id === h.gid && BigInt(o.deny) >> bit & 1n);
   const some = (o, ks) => Object.fromEntries(ks.map(k => [k, o[k] ?? null])), count = k => ({ open: active.threads.filter(t => [keys[k + ".en"], keys[k + ".ru"]].includes(t.parent_id)).length, waiting: [] });
-  return { status: { connected: true, last: { result: "" }, keys, guild: { id: h.gid, name: guild.name, icon: guild.icon, owner: guild.owner_id, members: guild.approximate_member_count, online: guild.approximate_presence_count }, bot: { id: me.id, name: me.username, avatar: me.avatar } },
+  return { status: { connected: true, last: { result: "" }, keys, guild: { id: h.gid, name: guild.name, icon: guild.icon, owner: guild.owner_id, members: guild.approximate_member_count, online: guild.approximate_presence_count, boosts: guild.premium_subscription_count || 0 }, bot: { id: me.id, name: me.username, avatar: me.avatar } },
     names: { keys, channels: channels.map(c => ({ ...some(c, ["id", "name", "type", "parent_id", "position", "topic", "rate_limit_per_user"]), locked: off(c, 11n), hidden: off(c, 10n) })),
       roles: roles.map(r => some(r, ["id", "name", "color", "position", "managed", "hoist", "mentionable"])) },
     overview: { help: count("help"), team: count("team"), bugs: count("bugs"), ideas: count("ideas"), recent: [], blocked: [], queue: [], earned: 0, contest: null } };
@@ -200,7 +200,7 @@ function hands(env, site) {
   };
   return { call, ask: p => ask(env, p), place: () => place(env),
     channels: async () => channels ||= await ask(env, `/guilds/${(await place(env)).gid}/channels`),
-    staff: async () => (await place(env)).crew,
+    staff: async () => (await place(env)).power,
     voice: async id => { const r = await discord(env, "GET", `/guilds/${(await place(env)).gid}/voice-states/${id}`); return r.ok ? (await r.json()).channel_id : null; },
     upload: async (path, files) => {
       const f = new FormData(), names = files.map((x, i) => `${i + 1}-` + x.filename.replace(/[^\w.-]/g, "_").slice(-60));
@@ -208,10 +208,12 @@ function hands(env, site) {
       for (const [i, x] of files.entries()) f.append(`files[${i}]`, await (await fetch(x.url)).blob(), names[i]);
       return (await discord(env, "POST", path, f)).ok;
     },
-    tell: async ({ name, thread, secret }) => {
+    tell: async ({ name, word, lang, thread, secret }) => {
       const h = await place(env), text = `**${name}**\nhttps://discord.com/channels/${h.gid}/${thread}`;
       await alarm(env, `📬 Новое обращение: ${text}\nОтветить можно на сайте: ${site}`);
-      if (!secret && h.staff) await post(env, `/channels/${h.staff}/messages`, { content: "📬 " + text, allowed_mentions: { parse: [] } });
+      // Команде того же языка: без имени игрока, потому что хелперам сама жалоба не видна.
+      if (!secret && h.crew[lang]) await post(env, `/channels/${h.crew[lang]}/messages`, { allowed_mentions: { parse: [] },
+        content: lang === "ru" ? `📬 Новая жалоба: **${word}**. Модераторы, загляните: <#${thread}>` : `📬 New report: **${word}**. Moderators, please take a look: <#${thread}>` });
     } };
 }
 async function alarm(env, content) { // личное сообщение владельцу: телефон пришлёт уведомление
@@ -229,10 +231,42 @@ async function pressed(req, env, ctx, site) {
   }
   return json(await interact(it, api, later));
 }
+// ---------------------------------------------------------------- бусты: спасибо каждому и роль
+
+const STEPS = [2, 7, 14];
+async function dress(env, h, guild) { // роль бустеров появляется у Discord сама с первым бустом: даём ей имя, цвет, место и показ экрана
+  const r = guild.roles.find(r => r.tags && "premium_subscriber" in r.tags);
+  if (!r || r.name === "💜 Booster") return;
+  const send = (path, body) => discord(env, "PATCH", path, JSON.stringify(body), { "Content-Type": "application/json", "X-Audit-Log-Reason": "Booster role" });
+  const helper = guild.roles.find(x => x.name.endsWith("Helper"));
+  if (helper && r.position < helper.position) await send(`/guilds/${h.gid}/roles`, [...guild.roles.filter(x => x.position > r.position && x.position < helper.position)
+    .map(x => ({ id: x.id, position: Math.max(1, x.position - 1) })), { id: r.id, position: helper.position - 1 }]);
+  await send(`/guilds/${h.gid}/roles/${r.id}`, { name: "💜 Booster", color: 0xf47fff, hoist: true, permissions: String(BigInt(r.permissions) | 512n) });
+}
+async function thanks(env, h, messages, now = Date.now()) {
+  let n = 0;
+  for (const m of messages.filter(m => m.type >= 8 && m.type <= 11 && now - Number((BigInt(m.id) >> 22n) + 1420070400000n) < DAY * 1000).reverse()) {
+    if ((m.reactions || []).some(r => r.me && r.emoji.name === "💜")) continue; // уже поблагодарили
+    if (!(await discord(env, "PUT", `/channels/${h.joins}/messages/${m.id}/reactions/${encodeURIComponent("💜")}/@me`)).ok) continue;
+    const g = await ask(env, `/guilds/${h.gid}`), have = g.premium_subscription_count || 0, next = STEPS.find(s => s > have);
+    for (const lang of ["en", "ru"]) if (h.boosts[lang]) {
+      const ru = lang === "ru", left = next - have, form = left % 10 === 1 && left % 100 !== 11 ? "буст" : left % 10 > 1 && left % 10 < 5 && (left % 100 < 12 || left % 100 > 14) ? "буста" : "бустов";
+      await post(env, `/channels/${h.boosts[lang]}/messages`, { flags: 1 << 15, allowed_mentions: { users: [m.author.id] }, components: [{ type: 17, accent_color: 0xf47fff, components: [
+        { type: 10, content: ru ? `## 💜 Спасибо за буст!\n<@${m.author.id}> помогает серверу стать лучше. Роль **Booster** уже твоя.` : `## 💜 Thank you for the boost!\n<@${m.author.id}> is making this server better. The **Booster** role is yours.` },
+        { type: 14, divider: true, spacing: 1 },
+        { type: 10, content: (next ? "🟪".repeat(Math.round(have / next * 10)) + "⬜".repeat(10 - Math.round(have / next * 10)) + "\n" : "") + (ru ? `Сейчас бустов: **${have}**` + (next ? `, до уровня ${STEPS.indexOf(next) + 1} ещё **${left}** ${form}.` : ". Это самый высокий уровень!")
+          : `Boosts now: **${have}**` + (next ? `, **${left}** more to level ${STEPS.indexOf(next) + 1}.` : ". That's the top level!")) }] }] });
+    }
+    await dress(env, h, g); n++;
+  }
+  return n;
+}
 async function guard(env, now = Date.now()) {
   const h = await place(env);
   if (!h.joins) return null;
-  const found = raid(await ask(env, `/channels/${h.joins}/messages?limit=50`), now);
+  const news = await ask(env, `/channels/${h.joins}/messages?limit=50`);
+  await thanks(env, h, news, now).catch(e => console.error(String(e.message)));
+  const found = raid(news, now);
   if (!found) return null;
   const g = await ask(env, `/guilds/${h.gid}`);
   if (Date.parse(g.incidents_data?.invites_disabled_until || 0) > now) return null; // уже закрыто

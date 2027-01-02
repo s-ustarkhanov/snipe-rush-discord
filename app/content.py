@@ -133,10 +133,10 @@ class Texts:
         for lang in self.st.langs:
             rows = [("links", "links", False)] if self.st.links else []
             rows += [("guide", "about", False), ("todo", "about", False)] + [(n, "about", False) for n in about]
-            rows += [(n, n, True) for n in ("lfg", "clips", "art", "contests")] + [("help", "help", False), ("team", "team", False)]
+            rows += [(n, n, True) for n in ("lfg", "clips", "art", "contests")] + [("help", "help", False), ("team", "team", False), ("boosts", "boosts", False)]
             rows += [("rooms", "rooms", False)] if self.st.voice else []
             out += [(f"{n}.{lang}", f"{chan}.{lang}", Doc(self._common(n)), pin, lang) for n, chan, pin in rows]
-        out += [(f"{n}.{lang}", "crew", Doc(self._common(n)), True, lang) for n in ("crew-rules", "crew-ladder") for lang in self.st.langs]
+        out += [(f"{n}.{lang}", f"crew.{lang}", Doc(self._common(n)), True, lang) for n in ("crew-rules", "crew-ladder") for lang in self.st.langs]
         return out + [("prizes", "prizes", Doc(self._common("prizes")), True, None),
                       ("staff", "staff", Doc(self._common("staff")), True, None)]
 
@@ -341,7 +341,7 @@ JUMP = {"news": ("📢", "Новости", "News"), "updates": ("🛠️", "Об
         "lfg": ("🎯", "Найти команду", "Find a team"), "clips": ("📸", "Клипы", "Clips"), "art": ("🎨", "Арт", "Art"),
         "bugs": ("🐞", "Баги", "Bugs"), "ideas": ("💡", "Идеи", "Ideas"), "help": ("🛟", "Жалобы", "Help"),
         "nick": ("🏷️", "Ник в Roblox", "Roblox username"), "team": ("📋", "В команду", "Join the team"),
-        "rooms": ("🚪", "Создать комнату", "Create a room"), "links": ("🔗", "Ссылки", "Links")}
+        "rooms": ("🚪", "Создать комнату", "Create a room"), "boosts": ("💜", "Бусты", "Boosts"), "links": ("🔗", "Ссылки", "Links")}
 # Кнопки, на которые отвечает сам бот: строка forms: mod helper. Анкеты лежат в cloudflare/forms.js и rooms.js.
 FORMS = {"mod": (1, "🛡️", "Модератор", "Moderator"), "helper": (1, "🤝", "Хелпер", "Helper"), "creator": (1, "🎥", "Контент-мейкер или стример", "Creator or streamer"),
          "report": (4, "🛟", "Написать обращение", "Send a report"), "room": (3, "🚪", "Создать комнату", "Create a room")}

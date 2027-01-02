@@ -1,0 +1,13 @@
+image: team.jpg
+=== RU: 📋 Ищем людей в команду
+Нам нужны **хелперы**, **модераторы**, **контент-мейкеры** и **стримеры**.
+
+Помогаешь новичкам, держишь себя в руках в споре или снимаешь видео? Загляни в {#team}, нажми кнопку и ответь на пару вопросов. Ответим каждому.
+
+Кем бы ты хотел быть в нашей команде?
+=== EN: 📋 We're looking for a team
+We need **helpers**, **moderators**, **creators** and **streamers**.
+
+Do you help newcomers, stay calm in an argument or make videos? Go to {#team}, press a button and answer a few questions. We reply to everyone.
+
+Which role would you pick?

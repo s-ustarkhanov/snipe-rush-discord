@@ -165,7 +165,7 @@ class Panel:
             g = self.fresh("guild", 60, lambda: self.api.get(f"/guilds/{self.gid}?with_counts=true"))
             out.update(connected=True, guild={"id": self.gid, "name": g["name"], "icon": g.get("icon"),
                                               "owner": g["owner_id"], "members": g.get("approximate_member_count"),
-                                              "online": g.get("approximate_presence_count")},
+                                              "online": g.get("approximate_presence_count"), "boosts": g.get("premium_subscription_count") or 0},
                        bot={"id": self.me["id"], "name": self.me["username"], "avatar": self.me.get("avatar")},
                        keys=self.keys())
         return out
@@ -407,15 +407,17 @@ class Panel:
             rid = store.read(self.gid).get("roles", {}).get(role)
             if not rid:
                 raise Problem("На сервере нет этой роли.")
+            door = store.read(self.gid).get("roles", {}).get(f"crew-{lang}")   # пускает в закрытую папку команды своего языка
             try:
-                self.api.put(f"/guilds/{self.gid}/members/{uid}/roles/{rid}", None, "Accepted to the team")
+                for r in [rid] + ([door] if door and role != "creator" else []):
+                    self.api.put(f"/guilds/{self.gid}/members/{uid}/roles/{r}", None, "Accepted to the team")
             except da.ApiError as e:
                 if e.status == 404:
                     raise Problem("Этот человек уже ушёл с сервера.") from None
                 raise
             self.cache.pop("m" + uid, None)
         own = str(a.get("text") or "").strip()[:1500]
-        say = own or (HELLO[role] if role else NOT_NOW)[lang == "en"].replace("{crew}", f"<#{k.get('crew')}>")
+        say = own or (HELLO[role] if role else NOT_NOW)[lang == "en"].replace("{crew}", f"<#{k.get('crew.' + lang)}>")
         self.api.post(f"/channels/{t['id']}/messages", {"content": f"<@{uid}> {say}", "allowed_mentions": {"users": [uid]}})
         self.api.patch(f"/channels/{t['id']}", {"archived": True, "locked": True}, REASON)
         self.cache.pop("active", None)
@@ -546,9 +548,10 @@ class Panel:
         st = Settings()
         texts = Texts(st)
         state = store.read(self.gid) if self.gid else {}
-        folder, out = os.path.join(st.dir, "posts"), []
-        for f in sorted(os.listdir(folder)):
-            d = Doc(os.path.join(folder, f))
+        out, paths = [], [os.path.join(st.dir, top, f) for top in ("ready", "posts") if os.path.isdir(os.path.join(st.dir, top))
+                          for f in sorted(os.listdir(os.path.join(st.dir, top)))]   # ready: объявления не из плана
+        for path in paths:
+            d = Doc(path)
             if "POLL" in d.sections:
                 (q, body), two = d.sections["POLL"], lambda x: (x.split(" · ") * 2)[:2]
                 lines = [x.strip() for x in body.splitlines() if x.strip()]
@@ -898,6 +901,7 @@ class Panel:
         entries, users = self.fresh(f"audit{days}", 30, lambda: self._audit(days))
         mine, names = store.read(self.gid).get("roles", {}), {c["id"]: c["name"] for c in self.channels()}
         crew = {mine[k]: k for k in ("dev", "headmod", "mod", "helper") if mine.get(k)}
+        sides = {mine[f"crew-{x}"]: x for x in ("ru", "en") if mine.get(f"crew-{x}")}
         rows = []
         for e in entries:
             act, opt, ch = e["action_type"], e.get("options") or {}, {c["key"]: c for c in e.get("changes") or []}
@@ -944,11 +948,60 @@ class Panel:
             if bot and uid != self.me["id"]:
                 continue
             n = {k: sum(r["count"] for r in own if r["do"] == k) for k in ("ban", "kick", "mute", "delete", "role")}
-            people.append({"id": uid, "name": name_of(m["user"]), "avatar": m["user"].get("avatar"), "rank": role, "me": uid == self.me["id"], "gone": bool(m.get("gone")),
+            people.append({"id": uid, "name": name_of(m["user"]), "avatar": m["user"].get("avatar"), "rank": role, "langs": [x for r, x in sides.items() if r in m["roles"]], "me": uid == self.me["id"], "gone": bool(m.get("gone")),
                            "owner": uid == self.guild["owner_id"], **n, "bare": sum(1 for r in own if r["do"] in PUNISH and not r["reason"]),
                            "last": own[0]["at"] if own else None, "wrote": None if bot else self.fresh(f"wrote{days}{uid}", 300, lambda u=uid: self._written(u, days) or 0)})
         people.sort(key=lambda p: (p["me"], not p["owner"], -(p["ban"] + p["kick"] + p["mute"] + p["delete"])))
         return {"people": people, "rows": rows[:400], "full": full, "days": days}
+
+    def do_crew_say(self, a):
+        """Сообщение команде от бота: русской и английской администрации, каждой на своём языке."""
+        self.need()
+        k, roles, out = self.keys(), store.read(self.gid).get("roles", {}), 0
+        texts = {x: str(a.get(x) or "").strip()[:1800] for x in ("ru", "en")}
+        if not any(texts.values()):
+            raise Problem("Напиши хотя бы один текст.")
+        for lang, text in texts.items():
+            cid, rid = k.get(f"crew.{lang}"), roles.get(f"crew-{lang}")
+            if text and cid:
+                call = bool(a.get("call") and rid)
+                self.api.post(f"/channels/{cid}/messages", {"content": (f"<@&{rid}> " if call else "") + text,
+                                                           "allowed_mentions": {"roles": [rid]} if call else {"parse": []}})
+                out += 1
+        return {"sent": out}
+
+    # ------------------------------------------------------------ события Discord
+
+    def do_events(self, a):
+        """Общие игры: Discord показывает их наверху списка каналов и напоминает тем, кто нажал «Интересно»."""
+        self.need()
+        base, do = f"/guilds/{self.gid}/scheduled-events", a.get("do")
+        if do == "delete":
+            self.api.call("DELETE", f"{base}/{sid(a.get('id'))}", reason=REASON)
+        elif do == "create":
+            at = dt.datetime.fromisoformat(str(a.get("at")))
+            if at.tzinfo is None or at <= ps.utcnow() + dt.timedelta(minutes=5):
+                raise Problem("Выбери время хотя бы на несколько минут позже, чем сейчас.")
+            raw, made, at = self._image(a), 0, at.astimezone(dt.timezone.utc)
+            for lang in ("en", "ru"):
+                d = a.get(lang) or {}
+                name, cid = str(d.get("title") or "").strip()[:100], self.keys().get(f"lounge.{lang}")
+                if not name or not cid:
+                    continue
+                body = {"name": name, "description": str(d.get("text") or "").strip()[:1000] or None, "privacy_level": 2, "entity_type": 2,
+                        "channel_id": cid, "scheduled_start_time": at.isoformat()}
+                if raw:
+                    body["image"] = f"data:image/{'png' if raw[:1] == bytes([137]) else 'jpeg'};base64," + base64.b64encode(raw).decode()
+                if a.get("weekly"):
+                    body["recurrence_rule"] = {"start": at.isoformat(), "frequency": 2, "interval": 1, "by_weekday": [at.weekday()]}
+                self.api.post(base, body, REASON)
+                made += 1
+            if not made:
+                raise Problem("Напиши название события.")
+        rows = self.api.get(base + "?with_user_count=true")
+        rows.sort(key=lambda e: e["scheduled_start_time"])
+        return {"rows": [{"id": e["id"], "name": e["name"], "text": e.get("description") or "", "at": e["scheduled_start_time"], "weekly": bool(e.get("recurrence_rule")),
+                          "count": e.get("user_count", 0), "channel": e.get("channel_id"), "live": e.get("status") == 2} for e in rows]}
 
     def do_said(self, a):
         """Последние сообщения человека по всему серверу: понять, за что его наказали."""

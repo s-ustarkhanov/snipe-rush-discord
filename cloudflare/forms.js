@@ -113,7 +113,7 @@ async function accept(it, api, h, user, kind, lang, a, rest) {
     const sent = sum < 9.5e6 && await api.upload(`/channels/${t.id}/messages`, files).catch(() => false);
     if (!sent) await api.call("POST", `/channels/${t.id}/messages`, { content: SAY.big[lang](), allowed_mentions: only });
   }
-  await api.tell({ name, thread: t.id, secret: !report || staff }).catch(() => {});
+  await api.tell({ name, word: `${icon} ${word}`, lang, thread: t.id, secret: !report || staff }).catch(() => {});
   return SAY.done[lang](t.id);
 }
 

@@ -16,7 +16,7 @@ import traceback
 import discord_api as da
 import posts as ps
 import store
-from builder import CATEGORY, CHANNELS, FORUM, ROLES, TAGS, VOICE, Builder
+from builder import CATEGORY, CHANNELS, CLOSED, FORUM, ROLES, TAGS, VOICE, Builder
 from commands import Commands
 from memory import Shared
 from content import ROOT, Settings, TextError, fingerprint
@@ -161,7 +161,7 @@ class Runner:
             body = {} if key in s.get("keep_names", []) or c["name"] == name else {"name": name}
             if parent and c.get("parent_id") != ids.get(parent):
                 body["parent_id"] = ids[parent]
-            if key not in ("cat-staff", "staff", "crew", "prizes", "modlog", "bot-data"):
+            if access not in CLOSED:
                 want = b.overwrites(access)
                 have = {(o["id"], o["type"], str(o["allow"]), str(o["deny"])) for o in c.get("permission_overwrites", [])}
                 if {(o["id"], o["type"], o["allow"], o["deny"]) for o in want} != have:

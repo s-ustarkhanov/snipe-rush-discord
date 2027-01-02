@@ -1,0 +1,13 @@
+image: rooms.jpg
+=== RU: 🚪 Теперь можно создать свою комнату
+Голосовая на своих условиях: дай название, закрой вход или открой для всех, пускай и выгоняй кнопками.
+
+Подходит, чтобы собрать отряд, набрать клан или просто поболтать. Кнопка в {#rooms}.
+
+Как назовёшь свою?
+=== EN: 🚪 You can make your own room now
+Voice on your terms: name it, close it or keep it open, let people in and kick with buttons.
+
+Great for building a squad, recruiting a clan or just talking. The button is in {#rooms}.
+
+What will you call yours?

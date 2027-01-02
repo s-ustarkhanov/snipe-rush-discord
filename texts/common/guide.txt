@@ -13,6 +13,7 @@ jump: news chat lfg clips help
 {#ideas} что добавить
 {#nick} твой ник в Roblox, чтобы получать призы
 {#rooms} своя голосовая комната
+{#boosts} что даёт буст серверу
 {#team} стать хелпером, модератором или контент-мейкером
 {#help} жалоба, читер, вопрос про бан или покупку
 
@@ -33,6 +34,7 @@ jump: news chat lfg clips help
 {#ideas} what to add
 {#nick} your Roblox username, so prizes can reach you
 {#rooms} your own voice room
+{#boosts} what boosts give the server
 {#team} become a helper, moderator or creator
 {#help} private reports: cheaters, bans, purchases
 
