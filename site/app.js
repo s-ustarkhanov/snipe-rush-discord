@@ -236,13 +236,18 @@ function talk(channel, { top, quick, hint } = {}) {
 // ================================================================ разделы
 
 const main$ = $("#main"); let leave = () => {}, page = "";
-const head = (title, sub, ...right) => h("div.head", {}, h("div", {}, h("h1", {}, title), sub && h("div.sub", {}, sub)), h("div.sp"), right);
+const head = (title, sub, ...right) => h("div.head", {}, h("div", {}, h("h1", {}, title), sub && h("div.sub", {}, sub)), h("div.sp"), right, page && page !== "guide" && h("button.btn.ghost", { type: "button", title: "Как работать с этим разделом", "aria-label": "Как работать с этим разделом", onclick: () => go("guide", page) }, "?"));
+// Инструкция лежит отдельным файлом и грузится, только когда её открыли.
+async function guide(section) {
+  if (!window.guideView) await new Promise((ok, no) => document.head.append(h("script", { src: "/guide.js", onload: ok, onerror: () => no(new Error("Проверь интернет и попробуй ещё раз.")) })));
+  if (still("guide")) await window.guideView(section);
+}
 function show(...x) { main$.replaceChildren(...x.flat().filter(Boolean)); }
 const loading = title => show(head(title), h("div.grid.g4.ghosts", {}, [1, 2, 3, 4].map(() => h("div.card"))), h("div.grid.g2.ghosts", { style: "margin-top:16px" }, [1, 2].map(() => h("div.card", { style: "min-height:240px" }))));
 
 const VIEWS = {
   home: ["🏠", "Обзор", home], help: ["🛟", "Жалобы", (...a) => threads("help", ...a)], apps: ["📋", "Заявки", (...a) => threads("team", ...a)], bugs: ["🐞", "Баги и идеи", (...a) => threads("bugs", ...a)], chats: ["💬", "Чаты", chats],
-  posts: ["📣", "Посты", posts], clips: ["🎬", "Клипы и конкурсы", clips], people: ["👥", "Люди", people], crew: ["👮", "Команда", crew], shield: ["🛡️", "Защита", shield], events: ["📅", "События", events], channels: ["🗂", "Каналы и роли", channels], log: ["📜", "Журнал", journal] };
+  posts: ["📣", "Посты", posts], clips: ["🎬", "Клипы и конкурсы", clips], people: ["👥", "Люди", people], crew: ["👮", "Команда", crew], shield: ["🛡️", "Защита", shield], events: ["📅", "События", events], channels: ["🗂", "Каналы и роли", channels], log: ["📜", "Журнал", journal], guide: ["📖", "Инструкция", guide] };
 async function go(id, ...a) {
   leave(); leave = () => {}; page = id; go.args = a; side(); main$.scrollTop = 0;
   if (!local) history.replaceState(null, "", "#" + id);
