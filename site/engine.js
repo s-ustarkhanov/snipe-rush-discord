@@ -16,11 +16,22 @@ self.syncHttp = (method, url, headers, body) => {
   }
 };
 
+// Готовый снимок Python: с ним запуск занимает доли секунды. Не подошёл этому браузеру, собираем как обычно.
+async function wake() {
+  const indexURL = new URL("./py/", import.meta.url).href;
+  try {
+    const r = await fetch("./py/snap.gz");
+    if (!r.ok) throw new Error("no snapshot");
+    return await loadPyodide({ indexURL, _loadSnapshot: await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() });
+  } catch (e) {
+    console.warn("без снимка: " + e);
+    return loadPyodide({ indexURL });
+  }
+}
 const ready = (async () => {
-  const py = await loadPyodide({ indexURL: new URL("./py/", import.meta.url).href });
-  const zip = await (await fetch("./bot.zip")).arrayBuffer();
+  const [py, zip] = await Promise.all([wake(), fetch("./bot.zip").then(r => r.arrayBuffer())]);
   py.unpackArchive(zip, "zip", { extractDir: "/bot" });
-  py.runPython("import sys; sys.path.insert(0, '/bot/app'); import web");
+  py.runPython("import sys, random; random.seed(); sys.path.insert(0, '/bot/app'); import web");   // случайность у каждого запуска своя
   return py.globals.get("web").call;
 })();
 

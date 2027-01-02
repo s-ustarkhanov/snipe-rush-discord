@@ -545,6 +545,9 @@ function enter() {
 async function start() {
   loading("Открываю"); const bar = h("div", { id: "load" }); if (!local) document.body.append(bar);
   const first = async () => { S.status = await api("status"); if (S.status.problem) { const p = S.status.problem; S.status = null; throw new Error(p); } await names(); };
+  if (!local && !main.up && !localStorage.getItem(memo("status", {}))) try { // самый первый вход: первый взгляд собирает сервер, мотор докачивается позади
+    const r = await site("/first"); if (r.ok && !main.up) for (const [k, v] of Object.entries(await r.json())) localStorage.setItem(memo(k, {}), JSON.stringify(v));
+  } catch { /* подождём мотор */ }
   try { await first(); const want = location.hash.slice(1); await go(VIEWS[want] ? want : "home"); } catch (e) { bar.remove(); throw e; }
   // Показали прошлые данные: как только мотор готов, берём свежие. Человека, который уже пишет, не перебиваем.
   if (S.old) main.ready.then(async () => { S.old = false; await first(); side(); if (!$(".shade") && !/^(TEXTAREA|INPUT|SELECT)$/.test(document.activeElement?.tagName)) await go(page, ...(go.args || [])); }).catch(oops).finally(() => bar.remove()); else bar.remove();

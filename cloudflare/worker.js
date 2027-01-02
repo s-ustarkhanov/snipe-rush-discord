@@ -131,6 +131,19 @@ async function robloxUser(req, env) {
   return json(u ? { id: u.id, name: u.name } : null);
 }
 
+/** Первый взгляд на сервер без Python: чтобы самый первый вход не ждал, пока браузер скачает мотор. */
+async function first(env) {
+  const h = await place(env), g = `/guilds/${h.gid}`;
+  const [me, guild, channels, roles, active, memory] = await Promise.all([ask(env, "/users/@me"), ask(env, g + "?with_counts=true"), ask(env, g + "/channels"), ask(env, g + "/roles"),
+    ask(env, g + "/threads/active"), own(env, h).then(async ms => { const m = ms.find(m => m.content.startsWith("STATE")); return m ? (await fetch(m.attachments[0].url)).json() : {}; })]);
+  const keys = memory.channels || {}, off = (c, bit) => (c.permission_overwrites || []).some(o => o.id === h.gid && BigInt(o.deny) >> bit & 1n);
+  const some = (o, ks) => Object.fromEntries(ks.map(k => [k, o[k] ?? null])), count = k => ({ open: active.threads.filter(t => [keys[k + ".en"], keys[k + ".ru"]].includes(t.parent_id)).length, waiting: [] });
+  return { status: { connected: true, last: { result: "" }, keys, guild: { id: h.gid, name: guild.name, icon: guild.icon, owner: guild.owner_id, members: guild.approximate_member_count, online: guild.approximate_presence_count }, bot: { id: me.id, name: me.username, avatar: me.avatar } },
+    names: { keys, channels: channels.map(c => ({ ...some(c, ["id", "name", "type", "parent_id", "position", "topic", "rate_limit_per_user"]), locked: off(c, 11n), hidden: off(c, 10n) })),
+      roles: roles.map(r => some(r, ["id", "name", "color", "position", "managed", "hoist", "mentionable"])) },
+    overview: { help: count("help"), team: count("team"), bugs: count("bugs"), ideas: count("ideas"), recent: [], blocked: [], queue: [], earned: 0, contest: null } };
+}
+
 // ---------------------------------------------------------------- посты по расписанию
 
 async function publishDue(env, now = Date.now() / 1000) {
@@ -238,7 +251,7 @@ export default {
     const url = new URL(req.url), p = url.pathname;
     try {
       if (p === "/interactions") return req.method === "POST" ? await pressed(req, env, ctx, url.origin) : new Response("no", { status: 405 });
-      if (p.startsWith("/auth/") || p.startsWith("/d/") || ["/batch", "/print", "/roblox/user"].includes(p)) {
+      if (p.startsWith("/auth/") || p.startsWith("/d/") || ["/batch", "/first", "/print", "/roblox/user"].includes(p)) {
         // Чужой сайт не сможет нажимать кнопки за владельца.
         const origin = req.headers.get("Origin");
         if (req.headers.get("X-Panel") !== "1" || (origin && origin !== url.origin)) return new Response("no", { status: 403 });
@@ -247,6 +260,7 @@ export default {
         if (p === "/auth/logout") return json({ ok: true }, 200, cookie("", 0));
         if (!await inside(req, env)) return new Response("login", { status: 401 });
         if (p === "/auth/me") return json({ ok: true });
+        if (p === "/first") return json(await first(env));
         if (p === "/batch") return await batch(req, env);
         if (p === "/print") return await prints(req, env);
         if (p === "/roblox/user") return await robloxUser(req, env);

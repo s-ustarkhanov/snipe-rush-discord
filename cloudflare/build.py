@@ -1,6 +1,7 @@
 """Собирает сайт в папку dist: страницы, картинки, код бота одним архивом и Python для браузера."""
 import os
 import shutil
+import subprocess
 import sys
 import zipfile
 
@@ -29,6 +30,10 @@ def build(pyodide: str | None):
         for f in PY:
             if os.path.exists(os.path.join(pyodide, f)):
                 shutil.copy(os.path.join(pyodide, f), os.path.join(DIST, "py"))
+        here = os.path.dirname(os.path.abspath(__file__))
+        r = subprocess.run(["node", os.path.join(here, "snapshot.mjs"), pyodide, os.path.join(DIST, "py", "snap.gz")])
+        if r.returncode:
+            print("снимок не получился, Python будет собираться в браузере")
     with open(os.path.join(DIST, "_headers"), "w", encoding="utf-8") as f:
         f.write("""/*
   Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.discordapp.com https://media.discordapp.net https://images-ext-1.discordapp.net https://images-ext-2.discordapp.net; media-src https://cdn.discordapp.com https://media.discordapp.net; connect-src 'self' https://cdn.discordapp.com https://media.discordapp.net; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
